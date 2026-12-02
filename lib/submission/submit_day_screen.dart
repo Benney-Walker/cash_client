@@ -162,16 +162,18 @@ class _SubmitDayScreenState extends State<SubmitDayScreen> {
     final held = widget.outbox.waiting.length;
     final total = Cedis.pesewas(
         (_summary?.total ?? Cedis.zero).pesewas + _heldTotal().pesewas);
+    final heldNote = held == 0
+        ? ''
+        : '${_payments(held)} still on this phone '
+            '${held == 1 ? 'is' : 'are'} sent first, so '
+            '${held == 1 ? 'it' : 'they'} can\'t be corrected after this. ';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         key: const Key('submit.confirmDialog'),
         title: const Text("Submit today's collections?"),
         content: Text(
-          "You'll hand in ${total.format()} to the office. "
-          '${held == 0 ? '' : '${_payments(held)} still on this phone '
-              '${held == 1 ? 'is' : 'are'} sent first, so '
-              "${held == 1 ? 'it' : 'they'} can't be corrected after this. "}"
+          "You'll hand in ${total.format()} to the office. $heldNote"
           "No more payments can be recorded until it's approved, and "
           'approval signs you out until tomorrow.',
         ),
@@ -199,12 +201,13 @@ class _SubmitDayScreenState extends State<SubmitDayScreen> {
     // has, and refuses payments created before the submission.
     final report = await widget.sendAllNow();
     if (!mounted) return;
-    final blocker = _blocker();
+    // Payments refused while being sent now block it, as before.
+    final refusedNow = _blocker();
     final stillHeld = widget.outbox.waiting.length;
-    if (blocker != null || stillHeld > 0) {
+    if (refusedNow != null || stillHeld > 0) {
       setState(() {
         _submitting = false;
-        _submitError = blocker ??
+        _submitError = refusedNow ??
             "Couldn't send ${_payments(stillHeld)} still on this phone"
                 '${report.offline ? '' : ' to the server'}. Check your '
                 'connection and tap Submit collections again.';

@@ -48,7 +48,8 @@ dependencies:
   # payment (backend D34).
   geolocator: ^14.1.2
   http: ^1.6.0
-  package_info_plus: ^10.2.0
+  # 10.2.2 applies the Kotlin Gradle Plugin only while built-in Kotlin is off.
+  package_info_plus: ^10.2.2
   path: ^1.9.1
   shared_preferences: ^2.5.6
   sqflite: ^2.4.2+1
