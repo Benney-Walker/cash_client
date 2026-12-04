@@ -10,6 +10,8 @@ import 'member_directory.dart';
 import 'payment_saved_screen.dart';
 import 'record_payment_screen.dart';
 
+part 'correct_payment_screen_state.dart';
+
 /// Opens the correction for a payment still in its 5 minutes (design C1,
 /// owner decision 2026-11-24): the Record payment form, filled in, where
 /// the collector can change the amount or move it to the member's other
@@ -83,82 +85,4 @@ class _CorrectPaymentScreen extends StatefulWidget {
 
   @override
   State<_CorrectPaymentScreen> createState() => _CorrectPaymentScreenState();
-}
-
-class _CorrectPaymentScreenState extends State<_CorrectPaymentScreen> {
-  Timer? _ticker;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _ticker?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _save(PaymentDraft draft) async {
-    if (_saving) return;
-    _saving = true;
-    final payment = widget.payment;
-    final unchanged = draft.account.accountNumber == payment.accountNumber &&
-        draft.amount == payment.amount;
-    if (unchanged) {
-      widget.onDone('Nothing changed.');
-      return;
-    }
-    bool saved;
-    try {
-      saved = await widget.outbox.correct(
-        payment.idempotencyKey,
-        account: draft.account,
-        amount: draft.amount,
-      );
-    } catch (_) {
-      saved = false;
-    }
-    if (!mounted) return;
-    widget.onDone(saved ? 'Correction saved.' : _tooLate);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final left = widget.payment.timeLeft(widget.outbox.now());
-    final status = AppStatusColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return RecordPaymentScreen(
-      member: widget.member,
-      title: 'Correct payment',
-      actionLabel: 'Save correction',
-      showNote: false,
-      initialType: widget.payment.type,
-      initialAmount: widget.payment.amount,
-      banner: Row(
-        children: [
-          Icon(Icons.schedule, size: 18, color: status.warning),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              left > Duration.zero
-                  ? '${formatCountdown(left)} left to correct'
-                  : "The 5 minutes are up: it's sent as it was",
-              key: const Key('correct.timeLeft'),
-              style: textTheme.bodyMedium?.copyWith(
-                color: status.warning,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ],
-      ),
-      onContinue: (_, draft) => _save(draft),
-    );
-  }
 }

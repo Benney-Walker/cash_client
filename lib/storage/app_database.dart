@@ -24,7 +24,9 @@ class AppDatabase {
   Future<void> close() async {
     final opening = _db;
     _db = null;
-    if (opening != null) await (await opening).close();
+    if (opening != null) {
+      await (await opening).close();
+    }
   }
 
   Future<Database> _open() async {
@@ -40,14 +42,20 @@ class AppDatabase {
         await _createLocationPoints(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 2) await _createOutbox(db);
-        if (oldVersion < 3) await _createLocks(db);
+        if (oldVersion < 2) {
+          await _createOutbox(db);
+        }
+        if (oldVersion < 3) {
+          await _createLocks(db);
+        }
         // Created fresh above from version 2 on, with the column already.
         if (oldVersion >= 2 && oldVersion < 4) {
           await db.execute('ALTER TABLE outbox ADD COLUMN updated_at TEXT');
           await db.execute('UPDATE outbox SET updated_at = recorded_at');
         }
-        if (oldVersion < 5) await _createLocationPoints(db);
+        if (oldVersion < 5) {
+          await _createLocationPoints(db);
+        }
       },
     );
   }

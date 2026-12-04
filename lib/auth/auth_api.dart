@@ -7,14 +7,7 @@ import '../api/api_exception.dart';
 import '../api/endpoint.dart';
 import 'auth_session.dart';
 
-/// What a refresh returns: a new access token, and the refresh token to use
-/// next time (the one sent is used up).
-class TokenPair {
-  const TokenPair({required this.accessToken, required this.refreshToken});
-
-  final String accessToken;
-  final String refreshToken;
-}
+part 'token_pair.dart';
 
 /// Calls the backend's public authentication endpoints. These take no
 /// bearer token, so they use a plain client rather than

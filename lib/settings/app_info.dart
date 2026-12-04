@@ -48,8 +48,12 @@ class AppInfo {
 
   /// For example "1.0.0 (build 1)".
   String get versionLabel {
-    if (version.isEmpty) return 'Unknown';
-    if (buildNumber.isEmpty) return version;
+    if (version.isEmpty) {
+      return 'Unknown';
+    }
+    if (buildNumber.isEmpty) {
+      return version;
+    }
     return '$version (build $buildNumber)';
   }
 

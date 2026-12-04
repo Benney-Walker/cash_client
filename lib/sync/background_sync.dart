@@ -60,7 +60,9 @@ Future<void> runBackgroundSync() async {
   );
   await sessions.restore();
   // Nobody signed in: the outbox waits for the collector's next sign-in.
-  if (sessions.session == null) return;
+  if (sessions.session == null) {
+    return;
+  }
 
   final client = http.Client();
   try {

@@ -51,6 +51,10 @@ Debug builds may use plain `http` so a local backend works. Release builds use A
 
 `test/theme/app_theme_test.dart` checks every text/background colour pairing in both modes against WCAG AA (4.5:1), plus the input outline (3:1) and the 48dp touch target. If you change a colour and a test fails, the colour is the problem, not the test.
 
+## Code layout
+
+One type per file (owner rule): every class, enum, mixin and interface has its own file, with nothing nested. Where a screen or model has helpers, they are `part` files of it (`part of 'home_screen.dart';`, named `home_screen_today_card.dart` and so on), so private helpers stay private to that screen and its imports stay in one place. Every `if`, `for` and `while` body has braces.
+
 ## Credit union setup
 
 Each credit union has its own backend; every credit union uses this app (project doc "New feature", owner decisions 4 Dec 2026). Code in `lib/provisioning/` and `lib/app/`.

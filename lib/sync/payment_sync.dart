@@ -5,38 +5,8 @@ import '../collector/collector_api.dart';
 import '../location/location_sync.dart';
 import '../outbox/outbox_store.dart';
 
-/// Tells the collector that the backend refused payments, through a phone
-/// notification, so they report it to the admin.
-abstract interface class RefusalNotifier {
-  /// [payments] were refused for the first time in this sync.
-  Future<void> refused(List<OutboxPayment> payments);
-}
-
-/// What one sync did.
-@immutable
-class SyncReport {
-  const SyncReport({
-    this.sent = 0,
-    this.newlyRefused = 0,
-    this.stillRefused = 0,
-    this.offline = false,
-  });
-
-  static const nothing = SyncReport();
-
-  /// Payments the backend saved.
-  final int sent;
-
-  /// Payments refused for the first time.
-  final int newlyRefused;
-
-  /// Payments refused before and refused again.
-  final int stillRefused;
-
-  /// The sync stopped early because the backend couldn't be reached (or the
-  /// session had ended); what's left goes next time.
-  final bool offline;
-}
+part 'refusal_notifier.dart';
+part 'sync_report.dart';
 
 /// Sends the outbox to the backend (owner decisions 2026-11-15 and
 /// 2026-11-23).
@@ -98,13 +68,17 @@ class PaymentSync {
       return _running ??= _run(false).whenComplete(() => _running = null);
     }
     final running = _running;
-    if (running != null) await running;
+    if (running != null) {
+      await running;
+    }
     return _running ??= _run(true).whenComplete(() => _running = null);
   }
 
   Future<SyncReport> _run(bool includeHeld) async {
     final staffId = _staffId();
-    if (staffId == null) return SyncReport.nothing;
+    if (staffId == null) {
+      return SyncReport.nothing;
+    }
 
     final locations = _locations;
     if (locations != null) {
@@ -114,7 +88,9 @@ class PaymentSync {
       } catch (_) {
         delivered = false;
       }
-      if (!delivered) return const SyncReport(offline: true);
+      if (!delivered) {
+        return const SyncReport(offline: true);
+      }
     }
 
     var sent = 0;
@@ -128,9 +104,13 @@ class PaymentSync {
       // Refused payments are tried again on every sync (owner decision
       // 2026-11-15); the rest only once their 5 minutes are up, unless the
       // day is being submitted.
-      if (!includeHeld && !payment.isRefused && !payment.isDue(now)) continue;
+      if (!includeHeld && !payment.isRefused && !payment.isDue(now)) {
+        continue;
+      }
       // The session may have ended part way through.
-      if (_staffId() != staffId) break;
+      if (_staffId() != staffId) {
+        break;
+      }
       if (!await _store.claim(payment.idempotencyKey, now, now.add(claimFor))) {
         continue;
       }

@@ -130,7 +130,9 @@ class AppGradients extends ThemeExtension<AppGradients> {
   // with different stop counts can't blend, so those switch at the midpoint.
   @override
   AppGradients lerp(ThemeExtension<AppGradients>? other, double t) {
-    if (other is! AppGradients) return this;
+    if (other is! AppGradients) {
+      return this;
+    }
     return AppGradients(
       button: _lerpGradient(button, other.button, t),
       onButton: Color.lerp(onButton, other.onButton, t)!,
@@ -151,12 +153,16 @@ class AppGradients extends ThemeExtension<AppGradients> {
     LinearGradient b,
     double t,
   ) {
-    if (a.colors.length != b.colors.length) return t < 0.5 ? a : b;
+    if (a.colors.length != b.colors.length) {
+      return t < 0.5 ? a : b;
+    }
     return LinearGradient.lerp(a, b, t)!;
   }
 
   static List<Color> _lerpColors(List<Color> a, List<Color> b, double t) {
-    if (a.length != b.length) return t < 0.5 ? a : b;
+    if (a.length != b.length) {
+      return t < 0.5 ? a : b;
+    }
     return [for (var i = 0; i < a.length; i++) Color.lerp(a[i], b[i], t)!];
   }
 }

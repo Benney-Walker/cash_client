@@ -167,7 +167,9 @@ void main() {
     test('a wrong code keeps the token for the next try', () async {
       var tries = 0;
       answer = (request) {
-        if (path(request) == 'register') return registered();
+        if (path(request) == 'register') {
+          return registered();
+        }
         tries++;
         return tries == 1
             ? error(400, 'INVALID_SETUP_CODE')
@@ -190,7 +192,9 @@ void main() {
         () async {
       var activations = 0;
       answer = (request) {
-        if (path(request) == 'register') return registered();
+        if (path(request) == 'register') {
+          return registered();
+        }
         activations++;
         return activations == 1
             ? error(401, 'INVALID_TOKEN')

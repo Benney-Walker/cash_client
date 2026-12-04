@@ -156,7 +156,9 @@ void main() {
         key: 'b', createdAt: due.add(const Duration(seconds: 1))));
     final backend = FakeCollectorBackend((request) {
       final key = keyOf(request);
-      if (key == 'a') return http.Response(errorBody(500, 'Oops'), 500);
+      if (key == 'a') {
+        return http.Response(errorBody(500, 'Oops'), 500);
+      }
       return http.Response(paymentBody(idempotencyKey: key), 200);
     });
 
