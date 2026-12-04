@@ -113,7 +113,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       Text(
-                        'Daily collections',
+                        // The credit union from the signed config.
+                        widget.appInfo.creditUnionName.isEmpty
+                            ? 'Daily collections'
+                            : widget.appInfo.creditUnionName,
+                        key: const Key('login.creditUnion'),
+                        textAlign: TextAlign.center,
                         style: textTheme.bodyMedium?.copyWith(
                           color: gradients.panelTextSecondary,
                         ),

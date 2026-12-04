@@ -219,6 +219,28 @@ class _AboutCard extends StatelessWidget {
           children: [
             Text('About', style: textTheme.titleMedium),
             const SizedBox(height: 10),
+            if (appInfo.creditUnionName.isNotEmpty) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Credit union',
+                      style: textTheme.bodyMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      appInfo.creditUnionName,
+                      key: const Key('settings.creditUnion'),
+                      textAlign: TextAlign.end,
+                      style: textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
             Row(
               children: [
                 Expanded(

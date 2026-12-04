@@ -19,6 +19,14 @@ class AppDatabase {
 
   Future<Database> get database => _db ??= _open();
 
+  /// Closes the file, when the app moves to another credit union's
+  /// database. Opening it again later works as before.
+  Future<void> close() async {
+    final opening = _db;
+    _db = null;
+    if (opening != null) await (await opening).close();
+  }
+
   Future<Database> _open() async {
     final path = p.join(await getDatabasesPath(), fileName);
     return openDatabase(

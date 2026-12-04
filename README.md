@@ -22,12 +22,14 @@ The app is a client of the `bankingbackend` Spring Boot API. It holds no busines
 | Location tracking | Done (designs L1 and H-B, 24 Nov 2026): a point every 5 minutes while signed in, even with the app closed, and one with each payment; sent before payments (backend D34) |
 | Transaction history | Done (design Y1 with the day switcher Y-A, 24 Nov 2026): the last 7 days' payments from the server, with each day's submission |
 | Daily cash submission and session ending | Done (backend PR #14, decision D35). No rejection step: the approver records the cash counted |
+| One app for many credit unions | Done (design M1, 4 Dec 2026): set up once with the credit union's code; the signed config gives its name and backend. Waiting for the company backend's production address and public key |
 
 ## Requirements
 
 - Flutter SDK with Dart `^3.12.0` (see `pubspec.yaml`)
 - Android SDK for device builds. Android package: `com.bynexlabs.cash_client`. Minimum Android 7.0 (API 24), required by `shared_preferences` (`flutter_secure_storage` needs 6.0)
-- The database (`cash_client.db`) is at version 5: member list (1), outbox (2), shared locks (3), outbox correction times (4), location points (5)
+- Each credit union has its own database on the phone, `cash_client_<creditUnionId>.db`, at version 5: member list (1), outbox (2), shared locks (3), outbox correction times (4), location points (5). The first credit union set up takes over the old `cash_client.db`
+- Credit union setup: `cryptography` (Ed25519, pure Dart) checks the company backend's signed config
 - Location: `geolocator` and `battery_plus`. The app asks for location "while using the app" only; a foreground service (with its notification) keeps the readings going while the app is closed. Google Play asks apps that use location in a foreground service to fill in a declaration and show a prominent disclosure (the L1 screen) before asking
 - Android builds use core library desugaring (`android/app/build.gradle.kts`), which `flutter_local_notifications` needs
 - A running `bankingbackend` with backend PR #14 at `0a3a68b` or later (23 Nov 2026): device ID at sign-in, payments final on arrival with `createdAt`/`updatedAt`, rotating refresh tokens, logout and the daily submission. Older backends don't accept what this app sends
@@ -36,16 +38,31 @@ The app is a client of the `bankingbackend` Spring Boot API. It holds no busines
 
 ```bash
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+flutter run                                                        # normal: set up with a code
+flutter run --dart-define=COMPANY_BACKEND_URL=http://10.0.2.2:8080 # against a local company backend
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080        # straight at one credit union's backend, no setup
 flutter test
 flutter analyze
 ```
 
-`API_BASE_URL` is the backend's address, set at build time. `10.0.2.2` is how the Android emulator reaches the computer it runs on; use the computer's LAN address for a real phone. Without it, sign-in shows a "no server address" message instead of calling anything.
+Normal builds get the credit union's backend from the signed config (see "Credit union setup"). The company backend's address and public key are in the source (`lib/provisioning/company_backend.dart` and `config_signing_key.dart`); `COMPANY_BACKEND_URL` overrides the address for local testing, and the key must match the company backend you use. `API_BASE_URL` is for developers only: it skips setup and talks straight to that backend, using the old `cash_client.db`. `10.0.2.2` is how the Android emulator reaches the computer it runs on; use the computer's LAN address for a real phone.
 
 Debug builds may use plain `http` so a local backend works. Release builds use Android's default, which allows only `https`.
 
 `test/theme/app_theme_test.dart` checks every text/background colour pairing in both modes against WCAG AA (4.5:1), plus the input outline (3:1) and the 48dp touch target. If you change a colour and a test fails, the colour is the problem, not the test.
+
+## Credit union setup
+
+Each credit union has its own backend; every credit union uses this app (project doc "New feature", owner decisions 4 Dec 2026). Code in `lib/provisioning/` and `lib/app/`.
+
+- **First launch**: the app makes its own ID (a UUID, kept for good) and reads the phone's ID. With no config it shows **Set up this phone**, design M1: the glass card from sign-in with the setup code the credit union was given (typed as `K7MQ-3XWP-9HDA`; case, spaces and dashes don't matter) and the warning that the phone will only work with that credit union and only Bynex Labs can change it.
+- **Set up**: the app registers with the company backend (`POST /api/v1/provisioning/devices/register`, token kept in memory), then sends the code (`devices/activate`). An expired token is renewed and the code sent again once. The company backend's messages are shown: wrong code, credit union not active, phone already set up for another credit union (only Bynex Labs can release it), can't reach the setup server.
+- **Signed config**: the answer is a compact JWS signed with Ed25519. The app checks it against the public key in the build before keeping it and at every start: algorithm `EdDSA` only, the key ID, the signature, issuer `bynexlabs`, version 1, and that it was issued to this app ID and this phone's ID. The backend address must be `https` (plain `http` only in debug builds). A config that fails is deleted and setup shown again.
+- **Storage** (owner decision): the app ID, the config exactly as received and a copy of the phone's ID (for the background sync, which can't read it) are in Android's secure storage, next to the sign-in session. Uninstalling removes them; setting up again with the same credit union's code gives a fresh config.
+- **Using it**: sign-in, every API call and the background sync use the config's backend. The credit union's name shows on sign-in (under "Cash Client") and in Settings > About.
+- **Every start**: after opening with the stored config, the app asks the company backend in the background whether the phone is still tied (`devices/status`). Released (or the config refused as tampered): the collector is signed out, the config deleted, and setup shown. Not reachable: the app carries on. An updated config (the credit union's name or backend changed) is checked and used.
+- **Payments after a release** (owner decision): each credit union's payments, members and location points live in its own database, so a phone moved to another credit union never sends them there. They stay on the phone and go only if it's set up for that credit union again; the setup screen says how many are waiting and for which credit union.
+- **Before release**: put the company backend's production address in `CompanyBackend` and the production public key (`publicKeyRawBase64` from `GET /api/v1/provisioning/public-key`) in `ConfigSigningKey`. Until then the setup screen says the build can't set up phones.
 
 ## Sign-in
 

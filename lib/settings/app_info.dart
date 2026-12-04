@@ -1,14 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../config/app_config.dart';
-
-/// The installed app's version (shown on the sign-in screen) and the
-/// backend this build talks to.
+/// The installed app's version (shown on the sign-in screen), and the
+/// credit union this phone is set up for and its backend.
 class AppInfo {
   const AppInfo({
     required this.version,
     required this.buildNumber,
-    required this.apiBaseUrl,
+    this.apiBaseUrl = '',
+    this.creditUnionName = '',
   });
 
   /// Reads the version from the installed app, so it always matches the
@@ -20,19 +20,31 @@ class AppInfo {
       final package = await PackageInfo.fromPlatform();
       version = package.version;
       buildNumber = package.buildNumber;
-    } catch (_) {
+    } catch (error) {
       // Shown as "Unknown" rather than stopping the app from starting.
+      debugPrint('App version unreadable: $error');
     }
-    return AppInfo(
-      version: version,
-      buildNumber: buildNumber,
-      apiBaseUrl: AppConfig.apiBaseUrl,
-    );
+    return AppInfo(version: version, buildNumber: buildNumber);
   }
+
+  /// The same app, set up for a credit union.
+  AppInfo forCreditUnion({
+    required String name,
+    required String backendBaseUrl,
+  }) =>
+      AppInfo(
+        version: version,
+        buildNumber: buildNumber,
+        apiBaseUrl: backendBaseUrl,
+        creditUnionName: name,
+      );
 
   final String version;
   final String buildNumber;
   final String apiBaseUrl;
+
+  /// From the signed config; empty before setup.
+  final String creditUnionName;
 
   /// For example "1.0.0 (build 1)".
   String get versionLabel {
