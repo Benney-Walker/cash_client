@@ -18,6 +18,7 @@ class SecureIdentityStore implements IdentityStore {
   static const _deviceIdKey = 'provisioning_device_id';
   static const _configKey = 'provisioning_config';
   static const _keptPaymentsKey = 'provisioning_kept_payments';
+  static const _suspendedKey = 'provisioning_suspended_waiting';
 
   final FlutterSecureStorage _storage;
 
@@ -67,6 +68,19 @@ class SecureIdentityStore implements IdentityStore {
       return const [];
     }
   }
+
+  @override
+  Future<int?> readSuspendedWaiting() async {
+    final value = await _storage.read(key: _suspendedKey);
+    return value == null ? null : int.tryParse(value) ?? 0;
+  }
+
+  @override
+  Future<void> saveSuspended(int waitingPayments) =>
+      _storage.write(key: _suspendedKey, value: '$waitingPayments');
+
+  @override
+  Future<void> clearSuspended() => _storage.delete(key: _suspendedKey);
 
   @override
   Future<void> saveKeptPayments(List<KeptPaymentsNote> notes) {

@@ -8,4 +8,7 @@ enum ProvisioningStage {
 
   /// Set up for a credit union: the normal app.
   ready,
+
+  /// Set up, but the credit union is suspended: the suspended screen.
+  suspended,
 }

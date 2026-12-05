@@ -18,17 +18,20 @@ import 'provisioning_stage.dart';
 import 'setup_code_formatter.dart';
 import 'status_check_result.dart';
 
-/// Which credit union this phone belongs to (project doc "New feature", 4
-/// December 2026, API spec section 8):
+/// Which credit union this phone belongs to (company backend doc, Part 3):
 ///
 /// - at start, the stored signed config is checked; with a valid one the
-///   app opens as that credit union's app, without one it shows setup;
+///   app opens as that credit union's app (or its suspended screen, if it
+///   was suspended), without one it shows setup;
 /// - setup registers the phone, activates it with the setup code and keeps
 ///   the verified config;
-/// - after start, in the background, the company backend says whether the
-///   phone is still tied; released, the app signs out, keeps any payments
-///   for that credit union and shows setup again. Unreachable, it carries
-///   on with the config it has.
+/// - the status check (on the schedule in `StatusCheckSchedule`) says
+///   whether the phone is still tied: released, the app signs out, keeps
+///   any payments for that credit union and shows setup again; suspended,
+///   it signs out and shows the suspended screen, keeping the config.
+///   Unreachable, it carries on with the config it has;
+/// - a `403 SERVICE_SUSPENDED` from the credit union's backend suspends at
+///   once ([reportServiceSuspended]).
 class ProvisioningController extends ChangeNotifier {
   ProvisioningController({
     required IdentityStore store,
@@ -72,6 +75,11 @@ class ProvisioningController extends ChangeNotifier {
   /// the phone for that credit union. Set by the app.
   Future<int> Function(CreditUnionConfig released)? onReleased;
 
+  /// Runs when the credit union is suspended: signs the collector out and
+  /// returns how many payments are waiting on the phone, or null when it
+  /// can't tell (no app open). Set by the app.
+  Future<int?> Function(CreditUnionConfig suspended)? onSuspended;
+
   ProvisioningStage _stage = ProvisioningStage.loading;
   CreditUnionConfig? _config;
   List<KeptPaymentsNote> _keptPayments = const [];
@@ -79,11 +87,23 @@ class ProvisioningController extends ChangeNotifier {
   String? _appId;
   String? _deviceId;
   DeviceRegistration? _registration;
+  int _waitingWhileSuspended = 0;
+  DateTime? _lastSuccessfulCheck;
+  Future<bool>? _checking;
+  bool _suspending = false;
 
   ProvisioningStage get stage => _stage;
 
-  /// Set while [stage] is [ProvisioningStage.ready].
+  /// Set while [stage] is [ProvisioningStage.ready] or
+  /// [ProvisioningStage.suspended].
   CreditUnionConfig? get config => _config;
+
+  /// Payments waiting on the phone while suspended, for the suspended
+  /// screen.
+  int get waitingPayments => _waitingWhileSuspended;
+
+  /// When the company backend last answered a status check.
+  DateTime? get lastSuccessfulCheck => _lastSuccessfulCheck;
 
   /// Payments kept after earlier releases, for the setup screen.
   List<KeptPaymentsNote> get keptPayments => _keptPayments;
@@ -132,11 +152,19 @@ class ProvisioningController extends ChangeNotifier {
       _showSetup();
       return;
     }
-    _becomeReady(stored);
-    // Never blocks the app (API spec section 4).
-    checkStatus().catchError(
-      (Object error) => debugPrint('Status check failed: $error'),
-    );
+    final waiting = await _store.readSuspendedWaiting();
+    if (waiting == null) {
+      _becomeReady(stored);
+    } else {
+      // Reopens on the suspended screen (owner decision, 5 December 2026).
+      _waitingWhileSuspended = waiting;
+      _becomeSuspended(stored);
+    }
+    // Never blocks the app (company backend doc, Part 3.4).
+    checkStatus().catchError((Object error) {
+      debugPrint('Status check failed: $error');
+      return false;
+    });
   }
 
   /// Sets the phone up with [setupCode]. Throws [ProvisioningFailure] with
@@ -166,12 +194,40 @@ class ProvisioningController extends ChangeNotifier {
     _becomeReady(config);
   }
 
-  /// Asks the company backend whether the phone is still tied (API spec
-  /// section 4). Problems reaching it are ignored until the next start.
-  Future<void> checkStatus() async {
+  /// Asks the company backend whether the phone is still tied (company
+  /// backend doc, Part 3.4). One check at a time: a second call joins the
+  /// running one. True when the company backend answered; problems
+  /// reaching it are left for the next scheduled check.
+  Future<bool> checkStatus() =>
+      _checking ??= _checkStatus().whenComplete(() => _checking = null);
+
+  /// "Try again" on the suspended screen. True when the company backend
+  /// answered (whether or not access is back).
+  Future<bool> tryAgain() async {
+    final config = _config;
+    if (config != null && config.isDevelopment) {
+      // No company backend to ask: the credit union's backend decides.
+      await _resume();
+      return true;
+    }
+    return checkStatus();
+  }
+
+  /// The credit union's backend answered `403 SERVICE_SUSPENDED`: the
+  /// instant path, which also works when the company backend can't be
+  /// reached (company backend doc, Part 3.7).
+  Future<void> reportServiceSuspended() async {
+    final config = _config;
+    if (config == null || _stage != ProvisioningStage.ready || _suspending) {
+      return;
+    }
+    await _suspend(config);
+  }
+
+  Future<bool> _checkStatus() async {
     final config = _config;
     if (config == null || config.isDevelopment) {
-      return;
+      return false;
     }
     final StatusCheckResult result;
     try {
@@ -179,19 +235,27 @@ class ProvisioningController extends ChangeNotifier {
     } on ProvisioningFailure catch (failure) {
       if (failure.problem == ProvisioningProblem.invalidConfig) {
         await _release(config);
-      } else {
-        debugPrint('Status check skipped: $failure');
+        return true;
       }
-      return;
+      debugPrint('Status check skipped: $failure');
+      return false;
     }
-    if (result.status == DeviceStatus.released) {
-      await _release(config);
-      return;
+    _lastSuccessfulCheck = _now();
+    switch (result.status) {
+      case DeviceStatus.released:
+        await _release(config);
+        return true;
+      case DeviceStatus.suspended:
+        await _suspend(config);
+        return true;
+      case DeviceStatus.active:
+        await _resume();
     }
     final updated = result.updatedConfig;
     if (updated != null) {
       await _adoptUpdatedConfig(updated);
     }
+    return true;
   }
 
   Future<bool> _loadIdentity() async {
@@ -267,6 +331,10 @@ class ProvisioningController extends ChangeNotifier {
     try {
       final config = await _verify(raw);
       await _store.saveConfig(raw);
+      if (_stage == ProvisioningStage.suspended) {
+        _becomeSuspended(config);
+        return;
+      }
       _becomeReady(config);
     } on ConfigRejected catch (rejection) {
       // Keep the one that works (API spec section 4).
@@ -275,7 +343,12 @@ class ProvisioningController extends ChangeNotifier {
   }
 
   Future<void> _release(CreditUnionConfig config) async {
-    final kept = await onReleased?.call(config) ?? 0;
+    var kept = await onReleased?.call(config) ?? 0;
+    // Released while suspended: no app open to count, but the suspended
+    // screen's count is still right (nothing could be sent meanwhile).
+    if (kept == 0 && _stage == ProvisioningStage.suspended) {
+      kept = _waitingWhileSuspended;
+    }
     if (kept > 0) {
       await _rememberKeptPayments(
         KeptPaymentsNote(
@@ -286,7 +359,37 @@ class ProvisioningController extends ChangeNotifier {
       );
     }
     await _store.deleteConfig();
+    await _store.clearSuspended();
     _showSetup();
+  }
+
+  /// Signs out and shows the suspended screen; the config and app ID stay
+  /// (company backend doc, Part 3.4).
+  Future<void> _suspend(CreditUnionConfig config) async {
+    if (_stage == ProvisioningStage.suspended) {
+      return;
+    }
+    _suspending = true;
+    try {
+      final waiting = await onSuspended?.call(config);
+      _waitingWhileSuspended =
+          waiting ?? await _store.readSuspendedWaiting() ?? 0;
+      await _store.saveSuspended(_waitingWhileSuspended);
+      _becomeSuspended(config);
+    } finally {
+      _suspending = false;
+    }
+  }
+
+  /// Access is back: the credit union's sign-in again.
+  Future<void> _resume() async {
+    final config = _config;
+    if (_stage != ProvisioningStage.suspended || config == null) {
+      return;
+    }
+    await _store.clearSuspended();
+    _waitingWhileSuspended = 0;
+    _becomeReady(config);
   }
 
   Future<void> _rememberKeptPayments(KeptPaymentsNote note) async {
@@ -313,6 +416,12 @@ class ProvisioningController extends ChangeNotifier {
   void _becomeReady(CreditUnionConfig config) {
     _config = config;
     _stage = ProvisioningStage.ready;
+    notifyListeners();
+  }
+
+  void _becomeSuspended(CreditUnionConfig config) {
+    _config = config;
+    _stage = ProvisioningStage.suspended;
     notifyListeners();
   }
 

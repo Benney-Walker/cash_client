@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../api/authenticated_client.dart';
+import '../api/suspension_aware_client.dart';
 import '../app_services.dart';
 import '../auth/auth_api.dart';
 import '../auth/refresh_lock.dart';
@@ -55,12 +56,21 @@ class CreditUnionRuntime {
     required AppInfo appInfo,
     required AppNotifications notifications,
     required ValueNotifier<bool> openOutbox,
+    required Future<void> Function() onServiceSuspended,
   }) async {
     await LegacyDatabase.adoptInto(config.databaseFileName);
     final database = AppDatabase(fileName: config.databaseFileName);
     final baseUrl = config.backendBaseUrl;
+    // Any answer from the credit union's backend may say it's suspended
+    // (company backend doc, Part 3.7): sign-in, refresh and every call.
+    final backendClient = SuspensionAwareClient(
+      http.Client(),
+      onSuspended: () => onServiceSuspended().catchError(
+        (Object error) => debugPrint('Suspension not applied: $error'),
+      ),
+    );
     final sessions = SessionManager(
-      api: AuthApi(baseUrl: baseUrl),
+      api: AuthApi(baseUrl: baseUrl, client: backendClient),
       store: SecureSessionStore(),
       // Shared with the background sync, so only one refreshes at a time.
       refreshLock: SqliteRefreshLock(database),
@@ -70,7 +80,7 @@ class CreditUnionRuntime {
     // adds the collector's token and refreshes it when it expires.
     final collectorApi = CollectorApi(
       baseUrl: baseUrl,
-      client: AuthenticatedClient(http.Client(), sessions),
+      client: AuthenticatedClient(backendClient, sessions),
     );
     String? staffId() => sessions.session?.staffId;
     final outboxStore = SqliteOutboxStore(database);
@@ -137,14 +147,9 @@ class CreditUnionRuntime {
     );
   }
 
-  /// Payments on the phone for this credit union, any collector's, sent or
-  /// refused: what stays behind if the phone is released.
-  Future<int> unsentPayments() async {
-    final db = await _database.database;
-    final rows = await db.rawQuery('SELECT COUNT(*) AS waiting FROM outbox');
-    final count = rows.isEmpty ? null : rows.first['waiting'];
-    return count is int ? count : 0;
-  }
+  /// Payments on the phone for this credit union, any collector's, held,
+  /// waiting or refused: what stays behind if the phone is released.
+  Future<int> unsentPayments() => SqliteOutboxStore(_database).countAll();
 
   /// Stops its work and closes its database. The screens using it are gone
   /// by then.

@@ -2,6 +2,14 @@ part of 'outbox_store.dart';
 
 /// [OutboxStore] in the app's SQLite database.
 class SqliteOutboxStore implements OutboxStore {
+  /// Every payment on the phone, any collector's, held, waiting or refused.
+  Future<int> countAll() async {
+    final db = await _db.database;
+    final rows = await db.rawQuery('SELECT COUNT(*) AS waiting FROM outbox');
+    final count = rows.isEmpty ? null : rows.first['waiting'];
+    return count is int ? count : 0;
+  }
+
   SqliteOutboxStore(this._db);
 
   final AppDatabase _db;

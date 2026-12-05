@@ -5,6 +5,7 @@ import 'app/cash_client_app.dart';
 import 'app/credit_union_runtime.dart';
 import 'app/provisioning_gate.dart';
 import 'auth/device_id.dart';
+import 'auth/session_store.dart';
 import 'config/app_config.dart';
 import 'provisioning/config_verifier.dart';
 import 'provisioning/provisioning_api.dart';
@@ -63,7 +64,9 @@ Future<void> main() async {
         appInfo: appInfo,
         notifications: notifications,
         openOutbox: openOutbox,
+        onServiceSuspended: provisioning.reportServiceSuspended,
       ),
+      clearStoredSession: () => SecureSessionStore().clear(),
     ),
   ));
 }

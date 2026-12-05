@@ -17,6 +17,7 @@ class ProvisioningGate extends StatefulWidget {
     required this.theme,
     required this.appInfo,
     required this.startRuntime,
+    required this.clearStoredSession,
   });
 
   final ProvisioningController controller;
@@ -24,6 +25,10 @@ class ProvisioningGate extends StatefulWidget {
   final AppInfo appInfo;
   final Future<CreditUnionRuntime> Function(CreditUnionConfig config)
       startRuntime;
+
+  /// Forgets the stored sign-in, for a suspension met while no credit
+  /// union's app is open.
+  final Future<void> Function() clearStoredSession;
 
   @override
   State<ProvisioningGate> createState() => ProvisioningGateState();

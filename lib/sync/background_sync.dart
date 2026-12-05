@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:workmanager/workmanager.dart';
 
 import '../api/authenticated_client.dart';
+import '../api/suspension_aware_client.dart';
 import '../auth/auth_api.dart';
 import '../auth/refresh_lock.dart';
 import '../auth/session_manager.dart';
@@ -11,6 +12,7 @@ import '../collector/collector_api.dart';
 import '../location/location_store.dart';
 import '../location/location_sync.dart';
 import '../outbox/outbox_store.dart';
+import '../provisioning/secure_identity_store.dart';
 import '../provisioning/stored_credit_union.dart';
 import '../storage/app_database.dart';
 import 'payment_sync.dart';
@@ -51,9 +53,20 @@ Future<void> runBackgroundSync() async {
   if (config == null) {
     return;
   }
+  // Suspended: the credit union's backend refuses everything until Bynex
+  // Labs restores access, which the open app finds out.
+  final identity = SecureIdentityStore();
+  if (await identity.readSuspendedWaiting() != null) {
+    return;
+  }
   final database = AppDatabase(fileName: config.databaseFileName);
+  var suspended = false;
+  final client = SuspensionAwareClient(
+    http.Client(),
+    onSuspended: () => suspended = true,
+  );
   final sessions = SessionManager(
-    api: AuthApi(baseUrl: config.backendBaseUrl),
+    api: AuthApi(baseUrl: config.backendBaseUrl, client: client),
     store: SecureSessionStore(),
     // The open app may be refreshing too; refresh tokens are single use.
     refreshLock: SqliteRefreshLock(database),
@@ -61,10 +74,11 @@ Future<void> runBackgroundSync() async {
   await sessions.restore();
   // Nobody signed in: the outbox waits for the collector's next sign-in.
   if (sessions.session == null) {
+    client.close();
+    await database.close();
     return;
   }
 
-  final client = http.Client();
   try {
     final api = CollectorApi(
       baseUrl: config.backendBaseUrl,
@@ -79,6 +93,12 @@ Future<void> runBackgroundSync() async {
       locations: LocationSync(store: SqliteLocationStore(database), api: api),
     );
     await sync.run();
+    if (suspended) {
+      // The app opens on the suspended screen next time, with this count.
+      await identity.saveSuspended(
+        await SqliteOutboxStore(database).countAll(),
+      );
+    }
   } finally {
     client.close();
     await database.close();

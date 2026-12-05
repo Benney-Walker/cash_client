@@ -164,9 +164,12 @@ class PaymentSync {
     );
   }
 
+  /// Suspension refuses every call, so the payments wait (not refused)
+  /// until access is back.
   static bool _stopsTheSync(Object error) =>
       error is ApiException &&
       (error.failure == ApiFailure.network ||
           error.failure == ApiFailure.unauthorized ||
-          error.failure == ApiFailure.notConfigured);
+          error.failure == ApiFailure.notConfigured ||
+          error.failure == ApiFailure.serviceSuspended);
 }

@@ -334,4 +334,30 @@ void main() {
       expect(notifications.shown, isEmpty);
     });
   });
+
+  test('a suspended credit union refuses nothing: payments wait, unflagged',
+      () async {
+    await store.add(queuedPayment(key: 'a', createdAt: due));
+    await store.add(queuedPayment(
+        key: 'b', createdAt: due.add(const Duration(seconds: 1))));
+    final backend = FakeCollectorBackend(
+      (_) => http.Response(
+        jsonEncode({
+          'status': 403,
+          'message': "This credit union's service is suspended. Contact "
+              'Bynex Labs.',
+          'code': 'SERVICE_SUSPENDED',
+        }),
+        403,
+      ),
+    );
+
+    final report = await syncWith(backend).run();
+
+    expect(report.offline, isTrue);
+    expect(report.newlyRefused, 0);
+    expect(backend.paymentRequests, hasLength(1));
+    expect(store.all.where((p) => p.isRefused), isEmpty);
+    expect(notifications.shown, isEmpty);
+  });
 }

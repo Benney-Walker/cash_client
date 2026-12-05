@@ -367,4 +367,130 @@ void main() {
       expect(store.kept, isEmpty);
     });
   });
+
+  group('suspension (company backend doc, Part 3.4 and 3.7)', () {
+    Future<ProvisioningController> setUpPhone({
+      int? suspendedWaiting,
+      required http.Response Function(http.Request) status,
+    }) async {
+      store
+        ..appId = ConfigSigner.appId
+        ..config = await signer.sign(ConfigSigner.payload())
+        ..suspendedWaiting = suspendedWaiting;
+      answer = status;
+      return controller();
+    }
+
+    http.Response statusOf(String value) =>
+        http.Response(jsonEncode({'status': value}), 200);
+
+    test('SUSPENDED: signs out, keeps the config, shows the suspended screen',
+        () async {
+      final provisioning =
+          await setUpPhone(status: (_) => statusOf('SUSPENDED'));
+      var signedOut = false;
+      provisioning.onSuspended = (config) async {
+        signedOut = true;
+        return 3;
+      };
+
+      await provisioning.start();
+      await pumpEventQueue();
+
+      expect(signedOut, isTrue);
+      expect(provisioning.stage, ProvisioningStage.suspended);
+      expect(provisioning.config!.creditUnionName, 'Tarkwa Credit Union');
+      expect(provisioning.waitingPayments, 3);
+      expect(store.config, isNotNull);
+      expect(store.appId, ConfigSigner.appId);
+      expect(store.suspendedWaiting, 3);
+    });
+
+    test('reopens on the suspended screen, and returns to sign-in once '
+        'ACTIVE', () async {
+      final provisioning = await setUpPhone(
+        suspendedWaiting: 2,
+        status: (_) => statusOf('ACTIVE'),
+      );
+
+      await provisioning.start();
+      expect(provisioning.stage, ProvisioningStage.suspended);
+      expect(provisioning.waitingPayments, 2);
+      await pumpEventQueue();
+
+      expect(provisioning.stage, ProvisioningStage.ready);
+      expect(store.suspendedWaiting, isNull);
+    });
+
+    test('Try again: unreachable stays suspended and says so', () async {
+      final provisioning = await setUpPhone(
+        suspendedWaiting: 0,
+        status: (_) => throw http.ClientException('offline'),
+      );
+      await provisioning.start();
+      await pumpEventQueue();
+
+      final reached = await provisioning.tryAgain();
+
+      expect(reached, isFalse);
+      expect(provisioning.stage, ProvisioningStage.suspended);
+    });
+
+    test("the credit union's backend saying SERVICE_SUSPENDED suspends at once",
+        () async {
+      final provisioning = await setUpPhone(status: (_) => statusOf('ACTIVE'));
+      await provisioning.start();
+      await pumpEventQueue();
+      provisioning.onSuspended = (config) async => 1;
+
+      await provisioning.reportServiceSuspended();
+
+      expect(provisioning.stage, ProvisioningStage.suspended);
+      expect(store.suspendedWaiting, 1);
+    });
+
+    test('released while suspended: setup, with the waiting payments kept',
+        () async {
+      final provisioning = await setUpPhone(
+        suspendedWaiting: 4,
+        status: (_) => statusOf('RELEASED'),
+      );
+      provisioning.onReleased = (config) async => 0;
+
+      await provisioning.start();
+      await pumpEventQueue();
+
+      expect(provisioning.stage, ProvisioningStage.setup);
+      expect(store.config, isNull);
+      expect(store.suspendedWaiting, isNull);
+      expect(provisioning.keptPayments.single.count, 4);
+    });
+
+    test('one status check at a time', () async {
+      final provisioning = await setUpPhone(status: (_) => statusOf('ACTIVE'));
+      await provisioning.start();
+      await pumpEventQueue();
+      requests.clear();
+
+      await Future.wait([
+        provisioning.checkStatus(),
+        provisioning.checkStatus(),
+      ]);
+
+      expect(requests, hasLength(1));
+      expect(provisioning.lastSuccessfulCheck, now);
+    });
+
+    test('a developer build: Try again goes back to sign-in', () async {
+      final provisioning =
+          controller(developmentBackendUrl: 'http://10.0.2.2:8080');
+      await provisioning.start();
+      await provisioning.reportServiceSuspended();
+      expect(provisioning.stage, ProvisioningStage.suspended);
+
+      await provisioning.tryAgain();
+
+      expect(provisioning.stage, ProvisioningStage.ready);
+    });
+  });
 }

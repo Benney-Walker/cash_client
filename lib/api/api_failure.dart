@@ -16,6 +16,11 @@ enum ApiFailure {
   /// 403: signed in, but this role isn't allowed to do that.
   forbidden,
 
+  /// 403 with `code` `SERVICE_SUSPENDED`: Bynex Labs suspended the credit
+  /// union, and its backend refuses everything (company backend doc,
+  /// Part 3.7). Never a refusal of the payment itself.
+  serviceSuspended,
+
   /// 404: the thing asked for doesn't exist, such as an unknown account.
   notFound,
 

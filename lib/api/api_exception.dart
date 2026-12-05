@@ -5,6 +5,8 @@ part 'api_failure.dart';
 class ApiException implements Exception {
   const ApiException(this.failure, {this.message, this.statusCode});
 
+  static const _serviceSuspendedCode = 'SERVICE_SUSPENDED';
+
   final ApiFailure failure;
 
   /// The backend's own `message`, when it sent one.
@@ -18,6 +20,7 @@ class ApiException implements Exception {
     final failure = switch (statusCode) {
       400 => ApiFailure.validation,
       401 => ApiFailure.unauthorized,
+      403 when isServiceSuspended(body) => ApiFailure.serviceSuspended,
       403 => ApiFailure.forbidden,
       404 => ApiFailure.notFound,
       409 => ApiFailure.conflict,
@@ -29,6 +32,18 @@ class ApiException implements Exception {
       message: _messageFrom(body),
       statusCode: statusCode,
     );
+  }
+
+  /// Whether an error body is the credit union backend's
+  /// `SERVICE_SUSPENDED` (company backend doc, Part 3.7).
+  static bool isServiceSuspended(String body) {
+    try {
+      final json = jsonDecode(body);
+      return json is Map<String, dynamic> &&
+          json['code'] == _serviceSuspendedCode;
+    } on FormatException {
+      return false;
+    }
   }
 
   static String? _messageFrom(String body) {

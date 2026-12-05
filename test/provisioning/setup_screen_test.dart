@@ -9,6 +9,7 @@ import 'package:cash_client/provisioning/kept_payments_note.dart';
 import 'package:cash_client/provisioning/provisioning_api.dart';
 import 'package:cash_client/provisioning/provisioning_controller.dart';
 import 'package:cash_client/provisioning/setup_screen.dart';
+import 'package:cash_client/provisioning/suspended_screen.dart';
 import 'package:cash_client/settings/theme_controller.dart';
 import 'package:cash_client/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -25,12 +26,14 @@ void main() {
   late MemoryIdentityStore store;
   late http.Response Function(http.Request) answer;
   late List<CreditUnionConfig> started;
+  late int sessionsCleared;
 
   setUp(() async {
     signer = await ConfigSigner.create();
     store = MemoryIdentityStore();
     answer = (_) => http.Response('{}', 500);
     started = [];
+    sessionsCleared = 0;
   });
 
   ProvisioningController controller({bool isBuildConfigured = true}) =>
@@ -70,6 +73,7 @@ void main() {
           // Never completes: the host keeps its spinner.
           return Completer<CreditUnionRuntime>().future;
         },
+        clearStoredSession: () async => sessionsCleared++,
       ),
     ));
     await tester.pump();
@@ -191,5 +195,98 @@ void main() {
       await pumpGate(tester, theme: theme);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  group('suspended screen (design X1)', () {
+    testWidgets('a suspended credit union opens on it, with the count',
+        (tester) async {
+      store
+        ..appId = ConfigSigner.appId
+        ..config = await signer.sign(ConfigSigner.payload())
+        ..suspendedWaiting = 3;
+      answer = (_) => http.Response('{"status":"SUSPENDED"}', 200);
+
+      await pumpGate(tester);
+
+      expect(find.byType(SuspendedScreen), findsOneWidget);
+      expect(find.text('Tarkwa Credit Union'), findsOneWidget);
+      expect(find.text("This credit union's access is suspended."),
+          findsOneWidget);
+      expect(
+        find.text("3 payments are waiting on this phone. They're sent once "
+            'access is back.'),
+        findsOneWidget,
+      );
+      expect(started, isEmpty);
+    });
+
+    testWidgets('Try again while still suspended says so', (tester) async {
+      store
+        ..appId = ConfigSigner.appId
+        ..config = await signer.sign(ConfigSigner.payload())
+        ..suspendedWaiting = 0;
+      answer = (_) => http.Response('{"status":"SUSPENDED"}', 200);
+      await pumpGate(tester);
+
+      await tester.tap(find.byKey(const Key('suspended.tryAgain')));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Access is still suspended.'), findsOneWidget);
+      expect(find.byKey(const Key('suspended.waiting')), findsNothing);
+    });
+
+    testWidgets('Try again once access is back opens sign-in',
+        (tester) async {
+      store
+        ..appId = ConfigSigner.appId
+        ..config = await signer.sign(ConfigSigner.payload())
+        ..suspendedWaiting = 0;
+      answer = (_) => http.Response('{"status":"SUSPENDED"}', 200);
+      await pumpGate(tester);
+      answer = (_) => http.Response('{"status":"ACTIVE"}', 200);
+
+      await tester.tap(find.byKey(const Key('suspended.tryAgain')));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(SuspendedScreen), findsNothing);
+      expect(started.single.creditUnionId, ConfigSigner.creditUnionId);
+    });
+
+    testWidgets('suspension with no app open clears the stored sign-in',
+        (tester) async {
+      store
+        ..appId = ConfigSigner.appId
+        ..config = await signer.sign(ConfigSigner.payload());
+      answer = (_) => http.Response('{"status":"ACTIVE"}', 200);
+      // The credit union's app never finishes opening here.
+      final provisioning = await pumpGate(tester);
+      answer = (_) => http.Response('{"status":"SUSPENDED"}', 200);
+
+      await provisioning.checkStatus();
+      await tester.pump();
+
+      expect(find.byType(SuspendedScreen), findsOneWidget);
+      expect(sessionsCleared, 1);
+    });
+
+    testWidgets('fits a 360dp phone in both themes', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      store
+        ..appId = ConfigSigner.appId
+        ..config = await signer.sign(ConfigSigner.payload(
+          {'creditUnionName': 'A Credit Union With A Rather Long Name Indeed'},
+        ))
+        ..suspendedWaiting = 12;
+      answer = (_) => http.Response('{"status":"SUSPENDED"}', 200);
+
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        await pumpGate(tester, theme: theme);
+        expect(tester.takeException(), isNull);
+      }
+    });
   });
 }

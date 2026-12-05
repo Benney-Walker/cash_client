@@ -91,6 +91,9 @@ void main() {
     final second = await released.status('a.b.c');
     expect(second.status, DeviceStatus.released);
     expect(second.updatedConfig, 'x.y.z');
+
+    final suspended = api((_) => http.Response('{"status":"SUSPENDED"}', 200));
+    expect((await suspended.status('a.b.c')).status, DeviceStatus.suspended);
   });
 
   group('errors by code', () {
@@ -156,6 +159,11 @@ void main() {
       const ProvisioningFailure(ProvisioningProblem.invalidSetupCode)
           .userMessage,
       "That setup code isn't valid. Check it with your credit union.",
+    );
+    expect(
+      const ProvisioningFailure(ProvisioningProblem.creditUnionInactive)
+          .userMessage,
+      "This credit union's access is suspended. Contact Bynex Labs.",
     );
     expect(
       const ProvisioningFailure(ProvisioningProblem.unreachable).userMessage,

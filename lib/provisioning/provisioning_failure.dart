@@ -7,7 +7,7 @@ class ProvisioningFailure implements Exception {
   static const _invalidSetupCodeMessage =
       "That setup code isn't valid. Check it with your credit union.";
   static const _inactiveMessage =
-      "This credit union's account isn't active. Contact Bynex Labs.";
+      "This credit union's access is suspended. Contact Bynex Labs.";
   static const _alreadyTiedMessage =
       'This phone is already set up for another credit union. Contact '
       'Bynex Labs to release it.';

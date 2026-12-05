@@ -80,6 +80,7 @@ class ProvisioningApi {
     final status = switch (json['status']) {
       'ACTIVE' => DeviceStatus.active,
       'RELEASED' => DeviceStatus.released,
+      'SUSPENDED' => DeviceStatus.suspended,
       _ => throw const ProvisioningFailure(ProvisioningProblem.unexpected),
     };
     final updated = json['updatedConfig'];

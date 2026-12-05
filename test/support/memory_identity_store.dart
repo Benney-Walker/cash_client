@@ -10,6 +10,9 @@ class MemoryIdentityStore implements IdentityStore {
   String? config;
   List<KeptPaymentsNote> kept = const [];
 
+  /// Payments waiting while suspended; null when not suspended.
+  int? suspendedWaiting;
+
   @override
   Future<String?> readAppId() async => appId;
 
@@ -37,6 +40,19 @@ class MemoryIdentityStore implements IdentityStore {
   @override
   Future<void> deleteConfig() async {
     config = null;
+  }
+
+  @override
+  Future<int?> readSuspendedWaiting() async => suspendedWaiting;
+
+  @override
+  Future<void> saveSuspended(int waitingPayments) async {
+    suspendedWaiting = waitingPayments;
+  }
+
+  @override
+  Future<void> clearSuspended() async {
+    suspendedWaiting = null;
   }
 
   @override

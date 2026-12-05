@@ -293,6 +293,9 @@ bool isRefusal(Object error) {
   };
 }
 
+const _suspendedMessage =
+    "This credit union's access is suspended. Contact Bynex Labs.";
+
 /// What to tell the collector when a collector request fails. The backend's
 /// own messages for refused payments are written for people ("This
 /// member's first deposit must be made at the office"), so they're shown
@@ -308,6 +311,7 @@ String collectorErrorMessage(Object error, {required String networkMessage}) {
         error.message ?? "The server didn't accept this. Check and try again.",
       ApiFailure.unauthorized =>
         'Your session has ended. Sign in again to continue.',
+      ApiFailure.serviceSuspended => _suspendedMessage,
       ApiFailure.server =>
         'The server had a problem. Try again in a few minutes.',
       ApiFailure.notConfigured =>
