@@ -34,11 +34,15 @@ class CollectorApi {
       ),
     );
     final json = _decode(response.body);
-    if (json is! List) throw _unexpected();
+    if (json is! List) {
+      throw _unexpected();
+    }
     final members = <CollectorMember>[];
     for (final entry in json) {
       final member = CollectorMember.fromJson(entry);
-      if (member == null) throw _unexpected();
+      if (member == null) {
+        throw _unexpected();
+      }
       members.add(member);
     }
     return members;
@@ -90,7 +94,9 @@ class CollectorApi {
       ),
     );
     final payment = CollectorPayment.fromJson(_decode(response.body));
-    if (payment == null) throw _unexpected();
+    if (payment == null) {
+      throw _unexpected();
+    }
     return payment;
   }
 
@@ -162,7 +168,9 @@ class CollectorApi {
     final json = _decode(response.body);
     final stored = json is Map<String, dynamic> ? json['stored'] : null;
     final duplicates = json is Map<String, dynamic> ? json['duplicates'] : null;
-    if (stored is! int || duplicates is! int) throw _unexpected();
+    if (stored is! int || duplicates is! int) {
+      throw _unexpected();
+    }
     return LocationBatchResult(stored: stored, duplicates: duplicates);
   }
 
@@ -181,7 +189,9 @@ class CollectorApi {
     );
     final json = _decode(response.body);
     final content = json is Map<String, dynamic> ? json['content'] : null;
-    if (content is! List) throw _unexpected();
+    if (content is! List) {
+      throw _unexpected();
+    }
     return [
       for (final entry in content)
         DaySubmission.fromJson(entry) ?? (throw _unexpected()),
@@ -203,8 +213,12 @@ class CollectorApi {
     );
     final json = _decode(response.body);
     final content = json is Map<String, dynamic> ? json['content'] : null;
-    if (content is! List) throw _unexpected();
-    if (content.isEmpty) return null;
+    if (content is! List) {
+      throw _unexpected();
+    }
+    if (content.isEmpty) {
+      return null;
+    }
     return DaySubmission.fromJson(content.first) ?? (throw _unexpected());
   }
 
@@ -264,7 +278,9 @@ String backendDate(DateTime day) {
 /// fault, an ended session). Sending it again unchanged would get the same
 /// answer until someone at the office fixes the cause.
 bool isRefusal(Object error) {
-  if (error is! ApiException) return false;
+  if (error is! ApiException) {
+    return false;
+  }
   return switch (error.failure) {
     ApiFailure.validation ||
     ApiFailure.forbidden ||
@@ -276,6 +292,9 @@ bool isRefusal(Object error) {
     _ => false,
   };
 }
+
+const _suspendedMessage =
+    "This credit union's access is suspended. Contact Bynex Labs.";
 
 /// What to tell the collector when a collector request fails. The backend's
 /// own messages for refused payments are written for people ("This
@@ -292,6 +311,7 @@ String collectorErrorMessage(Object error, {required String networkMessage}) {
         error.message ?? "The server didn't accept this. Check and try again.",
       ApiFailure.unauthorized =>
         'Your session has ended. Sign in again to continue.',
+      ApiFailure.serviceSuspended => _suspendedMessage,
       ApiFailure.server =>
         'The server had a problem. Try again in a few minutes.',
       ApiFailure.notConfigured =>

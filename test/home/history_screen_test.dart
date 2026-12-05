@@ -44,7 +44,9 @@ void main() {
     submissions = [];
     online = true;
     backend = FakeCollectorBackend((request) {
-      if (!online) throw http.ClientException('offline');
+      if (!online) {
+        throw http.ClientException('offline');
+      }
       if (request.url.path.endsWith('/collector/v1/submissions')) {
         return http.Response(submissionsPage(submissions), 200);
       }

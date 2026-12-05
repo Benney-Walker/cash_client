@@ -14,6 +14,16 @@ import 'today.dart';
 
 export 'payment_row.dart' show clockTime;
 
+part 'home_screen_home_header.dart';
+part 'home_screen_today_card.dart';
+part 'home_screen_maybe_refresh.dart';
+part 'home_screen_recent_list.dart';
+part 'home_screen_recent_list_state.dart';
+part 'home_screen_outbox_row.dart';
+part 'home_screen_location_off.dart';
+part 'home_screen_icon_label.dart';
+part 'home_screen_empty_recent.dart';
+
 /// The collector's home, design H1 ("wash header"): the pale gradient wash
 /// across the top with the greeting and today's total on a glass card,
 /// then the actions and recent records on the plain page.
@@ -177,147 +187,20 @@ class HomeScreen extends StatelessWidget {
 
 /// "Good morning", "Good afternoon" or "Good evening" for the phone's time.
 String greetingFor(DateTime time) {
-  if (time.hour < 12) return 'Good morning';
-  if (time.hour < 17) return 'Good afternoon';
+  if (time.hour < 12) {
+    return 'Good morning';
+  }
+  if (time.hour < 17) {
+    return 'Good afternoon';
+  }
   return 'Good evening';
-}
-
-/// The wash across the top: greeting, name and today's total.
-class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({
-    required this.greeting,
-    required this.name,
-    required this.today,
-  });
-
-  final String greeting;
-  final String name;
-  final TodayView today;
-
-  @override
-  Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return WashHeader(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // On the open wash the lighter secondary tone is readable (at
-          // least 5:1); on the glass card below it isn't, so the card uses
-          // panelText throughout.
-          Text(
-            greeting,
-            style: textTheme.bodyMedium
-                ?.copyWith(color: gradients.panelTextSecondary),
-          ),
-          Text(
-            displayName(name),
-            key: const Key('home.staffName'),
-            style: textTheme.titleLarge?.copyWith(
-              color: gradients.panelText,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _TodayCard(today: today),
-        ],
-      ),
-    );
-  }
-}
-
-/// Today's figures on a glass card (design T1): total, savings and shares,
-/// how many payments and how many are still on the phone. All text uses the
-/// panel's main colour: the secondary tone is too faint on the glass.
-class _TodayCard extends StatelessWidget {
-  const _TodayCard({required this.today});
-
-  final TodayView today;
-
-  @override
-  Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final label = textTheme.bodySmall?.copyWith(color: gradients.panelText);
-    final figure = label?.copyWith(
-      fontWeight: FontWeight.w600,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    final updated = todayUpdatedLabel(today);
-
-    return GlassCard(
-      padding: const EdgeInsets.all(14),
-      radius: 16,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("Today's collections", style: label),
-          const SizedBox(height: 2),
-          Text(
-            today.total.format(),
-            key: const Key('home.todayTotal'),
-            style: textTheme.headlineMedium?.copyWith(
-              color: gradients.panelText,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 16,
-            runSpacing: 2,
-            children: [
-              Text.rich(
-                TextSpan(children: [
-                  const TextSpan(text: 'Savings '),
-                  TextSpan(text: today.savings.format(), style: figure),
-                ]),
-                key: const Key('home.todaySavings'),
-                style: label,
-              ),
-              Text.rich(
-                TextSpan(children: [
-                  const TextSpan(text: 'Shares '),
-                  TextSpan(text: today.shares.format(), style: figure),
-                ]),
-                key: const Key('home.todayShares'),
-                style: label,
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            todayCountLabel(today),
-            key: const Key('home.todayCount'),
-            style: label,
-          ),
-          if (updated != null) ...[
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                Icon(Icons.cloud_off_outlined,
-                    size: 14, color: gradients.panelText),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    updated,
-                    key: const Key('home.todayUpdated'),
-                    style: label,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 /// "14 payments · 2 on this phone", or "No records yet today".
 String todayCountLabel(TodayView today) {
-  if (today.count == 0) return 'No records yet today';
+  if (today.count == 0) {
+    return 'No records yet today';
+  }
   final payments = today.count == 1 ? '1 payment' : '${today.count} payments';
   return today.onPhone == 0
       ? payments
@@ -332,244 +215,12 @@ String? todayUpdatedLabel(TodayView today) {
     TodayProblem.offline => 'offline',
     TodayProblem.failed => "couldn't update",
   };
-  if (why == null) return null;
+  if (why == null) {
+    return null;
+  }
   final at = today.updatedAt;
-  if (at == null) return 'Only payments on this phone · $why';
+  if (at == null) {
+    return 'Only payments on this phone · $why';
+  }
   return 'Updated ${clockTime(at)} · $why';
-}
-
-/// Pull-to-refresh around [child] when there's something to refresh.
-class _MaybeRefresh extends StatelessWidget {
-  const _MaybeRefresh({required this.onRefresh, required this.child});
-
-  final Future<void> Function()? onRefresh;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final refresh = onRefresh;
-    if (refresh == null) return child;
-    return RefreshIndicator(onRefresh: refresh, child: child);
-  }
-}
-
-/// Home's latest payments (design T1): initials, member, type, account and
-/// time, the amount, and where it stands. A payment still on the phone
-/// counts down its 5 minutes and opens the Outbox when tapped.
-class _RecentList extends StatefulWidget {
-  const _RecentList({
-    required this.payments,
-    required this.onOpenOutbox,
-    required this.now,
-  });
-
-  final List<RecentPayment> payments;
-  final VoidCallback? onOpenOutbox;
-  final DateTime Function() now;
-
-  @override
-  State<_RecentList> createState() => _RecentListState();
-}
-
-class _RecentListState extends State<_RecentList> {
-  Timer? _ticker;
-
-  @override
-  void initState() {
-    super.initState();
-    _syncTicker();
-  }
-
-  @override
-  void didUpdateWidget(_RecentList oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _syncTicker();
-  }
-
-  /// Ticks every second only while a countdown is showing.
-  void _syncTicker() {
-    final now = widget.now();
-    final counting = widget.payments.any(
-      (p) => p.phonePayment?.isCorrectable(now) ?? false,
-    );
-    if (counting && _ticker == null) {
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!mounted) return;
-        setState(() {});
-        _syncTicker();
-      });
-    } else if (!counting) {
-      _ticker?.cancel();
-      _ticker = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _ticker?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final now = widget.now();
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < widget.payments.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 60),
-            PaymentRow(
-              key: Key('home.recent.$i'),
-              payment: widget.payments[i],
-              now: now,
-              onTap: widget.payments[i].phonePayment == null
-                  ? null
-                  : widget.onOpenOutbox,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// "Outbox · 3 waiting · 1 refused", opening the Outbox.
-class _OutboxRow extends StatelessWidget {
-  const _OutboxRow({
-    required this.waiting,
-    required this.refused,
-    required this.onTap,
-  });
-
-  final int waiting;
-  final int refused;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final status = AppStatusColors.of(context);
-    final secondary =
-        textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
-
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        key: const Key('home.outbox'),
-        onTap: onTap,
-        leading: Icon(Icons.outbox_outlined, color: scheme.primary),
-        title: const Text('Outbox'),
-        subtitle: Text.rich(
-          TextSpan(
-            children: [
-              if (waiting > 0) TextSpan(text: '$waiting waiting', style: secondary),
-              if (waiting > 0 && refused > 0)
-                TextSpan(text: ' · ', style: secondary),
-              if (refused > 0) ...[
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Icon(Icons.block, size: 14, color: status.danger),
-                ),
-                TextSpan(
-                  text: ' $refused refused',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: status.danger,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          key: const Key('home.outboxSummary'),
-        ),
-        trailing: const Icon(Icons.chevron_right),
-      ),
-    );
-  }
-}
-
-/// The line under "Turn on location to record": icon and words, never
-/// colour alone.
-class _LocationOff extends StatelessWidget {
-  const _LocationOff();
-
-  @override
-  Widget build(BuildContext context) {
-    final status = AppStatusColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Row(
-      key: const Key('home.locationOff'),
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.location_off_outlined, size: 16, color: status.danger),
-        const SizedBox(width: 6),
-        Text(
-          "Location is off. Payments can't be recorded.",
-          style: textTheme.bodySmall?.copyWith(color: status.danger),
-        ),
-      ],
-    );
-  }
-}
-
-/// An icon and a label that shortens with "…" instead of overflowing.
-class _IconLabel extends StatelessWidget {
-  const _IconLabel({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-      ],
-    );
-  }
-}
-
-class _EmptyRecent extends StatelessWidget {
-  const _EmptyRecent();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        child: Column(
-          children: [
-            Icon(Icons.receipt_long_outlined,
-                size: 32, color: scheme.onSurfaceVariant),
-            const SizedBox(height: 8),
-            Text(
-              'No collections recorded today',
-              key: const Key('home.recentEmpty'),
-              style: textTheme.titleSmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Deposits you record will show here.',
-              style: textTheme.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

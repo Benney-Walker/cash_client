@@ -8,7 +8,9 @@ import 'api_exception.dart';
 /// half-formed address.
 Uri apiUri(String baseUrl, String path, [Map<String, String>? query]) {
   final trimmed = baseUrl.trim();
-  if (trimmed.isEmpty) throw const ApiException(ApiFailure.notConfigured);
+  if (trimmed.isEmpty) {
+    throw const ApiException(ApiFailure.notConfigured);
+  }
   final base = Uri.tryParse(trimmed);
   if (base == null || !base.hasScheme || base.host.isEmpty) {
     throw const ApiException(ApiFailure.notConfigured);

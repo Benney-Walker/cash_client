@@ -90,7 +90,9 @@ void main() {
   testWidgets('offline with nothing saved offers a retry', (tester) async {
     var online = false;
     final backend = FakeCollectorBackend((request) {
-      if (!online) throw http.ClientException('no connection');
+      if (!online) {
+        throw http.ClientException('no connection');
+      }
       return http.Response(membersBody(const [amaOwusu]), 200);
     });
     await pumpPicker(tester, backend: backend);

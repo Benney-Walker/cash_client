@@ -173,4 +173,28 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets("shows the credit union's name from its config",
+      (tester) async {
+    final sessions = SessionManager(
+      deviceIds: const FakeDeviceId(),
+      api: fakeAuthApi(200, loginBody()),
+      store: MemorySessionStore(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LoginScreen(
+          sessions: sessions,
+          appInfo: testAppInfo.forCreditUnion(
+            name: 'Tarkwa Credit Union',
+            backendBaseUrl: testBaseUrl,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Tarkwa Credit Union'), findsOneWidget);
+    expect(find.text('Daily collections'), findsNothing);
+  });
 }

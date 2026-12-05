@@ -155,4 +155,29 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets('About names the credit union the phone is set up for',
+      (tester) async {
+    final theme = ThemeController(MemoryThemeModeStore());
+    await theme.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: SettingsScreen(
+          theme: theme,
+          staffId: 'STF001',
+          staffName: 'KOFI MENSAH',
+          appInfo: testAppInfo.forCreditUnion(
+            name: 'Tarkwa Credit Union',
+            backendBaseUrl: testBaseUrl,
+          ),
+          onSignOut: () {},
+        ),
+      ),
+    );
+
+    final row = find.byKey(const Key('settings.creditUnion'));
+    await tester.ensureVisible(row);
+    expect(tester.widget<Text>(row).data, 'Tarkwa Credit Union');
+  });
 }

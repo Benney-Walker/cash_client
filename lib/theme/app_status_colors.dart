@@ -124,7 +124,9 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
   // Lets the colours animate smoothly when the app switches theme mode.
   @override
   AppStatusColors lerp(ThemeExtension<AppStatusColors>? other, double t) {
-    if (other is! AppStatusColors) return this;
+    if (other is! AppStatusColors) {
+      return this;
+    }
     return AppStatusColors(
       success: Color.lerp(success, other.success, t)!,
       successContainer: Color.lerp(successContainer, other.successContainer, t)!,
