@@ -1,6 +1,8 @@
 part of 'payment_saved_screen.dart';
 
 class _PaymentSavedScreenState extends State<PaymentSavedScreen> {
+  static const _iconCircleSize = 52.0;
+
   Timer? _ticker;
   late OutboxPayment _payment = widget.payment;
   bool _sent = false;
@@ -41,131 +43,153 @@ class _PaymentSavedScreenState extends State<PaymentSavedScreen> {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final scheme = theme.colorScheme;
-    final gradients = AppGradients.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final payment = _payment;
     final now = widget.outbox.now();
     final left = payment.timeLeft(now);
     final correctable = !_sent && payment.isCorrectable(now);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: PopScope(
-        // Back goes home, not to the confirm screen, so the same payment
-        // can't be recorded again by accident.
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) {
-            widget.onDone();
-          }
-        },
-        child: Scaffold(
-          body: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              GradientWash(
-                borderRadius:
-                    const BorderRadius.vertical(bottom: Radius.circular(24)),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    MediaQuery.paddingOf(context).top + 32,
-                    16,
-                    28,
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.phone_android_outlined,
-                        size: 44,
-                        color: gradients.panelText,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Saved on this phone',
-                        key: const Key('saved.title'),
-                        style: textTheme.titleLarge?.copyWith(
-                          color: gradients.panelText,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        payment.amount.format(),
-                        key: const Key('saved.amount'),
-                        style: textTheme.headlineMedium?.copyWith(
-                          color: gradients.panelText,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      Text(
-                        '${payment.type.description} · ${payment.memberName}',
-                        key: const Key('saved.line'),
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodyMedium
-                            ?.copyWith(color: gradients.panelTextSecondary),
-                      ),
-                    ],
-                  ),
+    return PopScope(
+      // Back goes home, not to the confirm screen, so the same payment
+      // can't be recorded again by accident.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          widget.onDone();
+        }
+      },
+      child: Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const ScreenHeader(title: 'Payment recorded', showBack: false),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.pagePadding,
+                  28,
+                  AppTheme.pagePadding,
+                  16,
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: _sent
-                          ? const OutboxStatusChip.sent()
-                          : OutboxStatusChip(payment: payment, now: now),
+                children: [
+                  Center(
+                    child: Container(
+                      width: _iconCircleSize,
+                      height: _iconCircleSize,
+                      decoration: const BoxDecoration(
+                        color: AppColors.yellow,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.phone_android_outlined,
+                        size: 26,
+                        color: AppColors.black,
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _sent
-                          ? "The server has the payment. The member's balance "
-                              'is updated and they get an SMS.'
-                          : "It's kept on this phone for 5 minutes so you can "
-                              "correct it, then sent once you're online. The "
-                              "member's balance and SMS follow when the "
-                              'server has it. You can follow it in Outbox on '
-                              'the home screen.',
-                      key: const Key('saved.explanation'),
-                      style: textTheme.bodyMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Saved on this phone',
+                    key: const Key('saved.title'),
+                    textAlign: TextAlign.center,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Account ${payment.accountNumber}',
-                      key: const Key('saved.account'),
-                      style: textTheme.bodyMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    payment.amount.format(),
+                    key: const Key('saved.amount'),
+                    textAlign: TextAlign.center,
+                    style: textTheme.headlineLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 36,
+                      letterSpacing: -0.5,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                    const SizedBox(height: 24),
-                    if (correctable) ...[
-                      OutlinedButton(
-                        key: const Key('saved.correct'),
-                        onPressed: () => widget.onCorrect(payment),
-                        child: Text(
-                          'Correct · ${formatCountdown(left)} left',
-                          style: const TextStyle(
-                            fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                  const SizedBox(height: 16),
+                  QuietCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        _DetailRow(
+                          label: 'Member',
+                          value: Text(
+                            payment.memberName,
+                            key: const Key('saved.member'),
                           ),
                         ),
+                        const Divider(height: 1),
+                        _DetailRow(
+                          label: payment.type.description,
+                          value: Text(
+                            'Account ${payment.accountNumber}',
+                            key: const Key('saved.account'),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        _DetailRow(
+                          label: 'Status',
+                          value: _sent
+                              ? const OutboxStatusChip.sent()
+                              : OutboxStatusChip(payment: payment, now: now),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _sent
+                        ? "The server has the payment. The member's balance "
+                            'is updated and they get an SMS.'
+                        : "It's kept on this phone for 5 minutes so you can "
+                            "correct it, then sent once you're online. The "
+                            "member's balance and SMS follow when the "
+                            'server has it. You can follow it in Outbox on '
+                            'the home screen.',
+                    key: const Key('saved.explanation'),
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(
+                AppTheme.pagePadding,
+                0,
+                AppTheme.pagePadding,
+                16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PrimaryButton(
+                    key: const Key('saved.done'),
+                    onPressed: widget.onDone,
+                    child: const Text('Done'),
+                  ),
+                  if (correctable) ...[
+                    const SizedBox(height: 6),
+                    TextButton(
+                      key: const Key('saved.correct'),
+                      onPressed: () => widget.onCorrect(payment),
+                      child: Text(
+                        'Correct · ${formatCountdown(left)} left',
+                        style: const TextStyle(
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                    ],
-                    OutlinedButton(
-                      key: const Key('saved.done'),
-                      onPressed: widget.onDone,
-                      child: const Text('Done'),
                     ),
                   ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

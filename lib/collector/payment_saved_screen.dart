@@ -1,19 +1,23 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../common/gradient_wash.dart';
+import '../common/primary_button.dart';
+import '../common/quiet_card.dart';
+import '../common/screen_header.dart';
 import '../outbox/outbox.dart';
 import '../outbox/outbox_store.dart';
-import '../theme/app_gradients.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_status_colors.dart';
+import '../theme/app_theme.dart';
 
 part 'payment_saved_screen_state.dart';
 part 'outbox_status_chip.dart';
+part 'payment_saved_screen_detail_row.dart';
 
 /// Shown once a payment is confirmed (design C1, owner decision
-/// 2026-11-24): it's saved on the phone and held for 5 minutes.
+/// 2026-11-24): it's saved on the phone and held for 5 minutes. Laid out
+/// as design B "receipt card" (owner 2026-12-14).
 ///
 /// During those minutes Correct reopens the filled-in payment form; there's
 /// no cancelling (owner decision 2026-11-24). Then the payment is sent once
