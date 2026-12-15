@@ -45,79 +45,94 @@ class _ConfirmPaymentScreenState extends State<ConfirmPaymentScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final textTheme = theme.textTheme;
-    final gradients = AppGradients.of(context);
-    final secondary =
-        textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
+    final label =
+        textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 13);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Confirm payment')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Member', style: secondary),
-                  Text(
-                    draft.member.name,
-                    key: const Key('confirm.memberName'),
-                    style: textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(draft.type.description, style: secondary),
-                  Text(
-                    'Account ${draft.account.accountNumber}',
-                    key: const Key('confirm.account'),
-                    style: textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: 12),
-                  Text('Amount', style: secondary),
-                  Text(
-                    draft.amount.format(),
-                    key: const Key('confirm.amount'),
-                    style: textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  if (draft.note != null) ...[
-                    const SizedBox(height: 12),
-                    Text('Note', style: secondary),
-                    Text(draft.note!, style: textTheme.bodyMedium),
-                  ],
-                ],
-              ),
+          ScreenHeader(
+            title: 'Confirm payment',
+            below: MemberHeaderLine(
+              name: draft.member.name,
+              nameKey: const Key('confirm.memberName'),
             ),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            _ErrorBanner(message: _error!),
-          ],
-          const SizedBox(height: 20),
-          GradientButton(
-            key: const Key('confirm.record'),
-            // Stays enabled while saving so the spinner sits on the full
-            // gradient; _record ignores repeat taps.
-            onPressed: _record,
-            child: _saving
-                ? SizedBox.square(
-                    dimension: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: gradients.onButton,
-                      semanticsLabel: 'Recording payment',
-                    ),
-                  )
-                : const Text('Record payment'),
-          ),
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('confirm.edit'),
-            onPressed: _saving ? null : () => Navigator.of(context).pop(),
-            child: const Text('Edit'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pagePadding,
+                20,
+                AppTheme.pagePadding,
+                24,
+              ),
+              children: [
+                QuietCard(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(draft.type.description, style: label),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Account ${draft.account.accountNumber}',
+                        key: const Key('confirm.account'),
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text('Amount', style: label),
+                      const SizedBox(height: 2),
+                      Text(
+                        draft.amount.format(),
+                        key: const Key('confirm.amount'),
+                        style: textTheme.headlineLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 36,
+                          letterSpacing: -0.5,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      if (draft.note != null) ...[
+                        const SizedBox(height: 16),
+                        Text('Note', style: label),
+                        const SizedBox(height: 2),
+                        Text(draft.note!, style: textTheme.bodyLarge),
+                      ],
+                    ],
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 16),
+                  _ErrorBanner(message: _error!),
+                ],
+                const SizedBox(height: 20),
+                PrimaryButton(
+                  key: const Key('confirm.record'),
+                  // Stays enabled while saving so the spinner sits on the
+                  // full colour; _record ignores repeat taps.
+                  onPressed: _record,
+                  child: _saving
+                      ? SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: scheme.onPrimary,
+                            semanticsLabel: 'Recording payment',
+                          ),
+                        )
+                      : const Text('Record payment'),
+                ),
+                const SizedBox(height: 6),
+                TextButton(
+                  key: const Key('confirm.edit'),
+                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                  child: const Text('Edit'),
+                ),
+              ],
+            ),
           ),
         ],
       ),

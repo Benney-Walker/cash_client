@@ -71,7 +71,10 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
           children: [
             ScreenHeader(
               title: widget.title,
-              below: _MemberLine(name: widget.member.name),
+              below: MemberHeaderLine(
+                name: widget.member.name,
+                nameKey: const Key('record.memberName'),
+              ),
             ),
             Expanded(
               child: ListView(

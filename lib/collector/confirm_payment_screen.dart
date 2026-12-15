@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_button.dart';
+import '../common/member_header_line.dart';
+import '../common/primary_button.dart';
+import '../common/quiet_card.dart';
+import '../common/screen_header.dart';
 import '../location/location_tracker.dart';
 import '../outbox/outbox_store.dart';
-import '../theme/app_gradients.dart';
 import '../theme/app_status_colors.dart';
+import '../theme/app_theme.dart';
 import 'idempotency.dart';
 import 'record_payment_screen.dart';
 
@@ -12,6 +15,8 @@ part 'confirm_payment_screen_state.dart';
 part 'confirm_payment_screen_error_banner.dart';
 
 /// The check before the payment is kept: member, account and amount.
+/// Design B "details card" (owner 2026-12-14): the member in the header,
+/// the details on a grey card, Record payment and Edit right under it.
 ///
 /// Paying into the wrong account is the costliest mistake a collector can
 /// make, so the payment is only recorded from here. It's saved on the phone
