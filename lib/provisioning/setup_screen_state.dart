@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../auth/shield_illustration.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_button.dart';
-import '../common/gradient_wash.dart';
-import '../theme/app_gradients.dart';
+import '../common/app_mark.dart';
+import '../common/brand_header.dart';
+import '../common/info_note.dart';
+import '../common/primary_button.dart';
+import '../theme/app_brand.dart';
 import 'provisioning_failure.dart';
 import 'setup_banner.dart';
 import 'setup_code_formatter.dart';
@@ -13,10 +12,11 @@ import 'setup_screen.dart';
 
 /// [SetupScreen]'s state: the code field and sending it.
 class SetupScreenState extends State<SetupScreen> {
-  static const _cardMaxWidth = 440.0;
+  static const _bodyMaxWidth = 480.0;
   static const _spinnerSize = 22.0;
   static const _codeLetterSpacing = 2.0;
   static const _codeHint = 'XXXX-XXXX-XXXX';
+  static const _hint = 'Enter the setup code your credit union gave you.';
   static const _warning =
       'This phone will only work with that credit union. Only Bynex Labs '
       'can change it.';
@@ -57,113 +57,104 @@ class SetupScreenState extends State<SetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final gradients = AppGradients.of(context);
-    final textTheme = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final brand = AppBrand.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: GradientWash(
-          child: SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                SliverFillRemaining(
-                  hasScrollBody: false,
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                BrandHeader(
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 24),
-                      const ShieldIllustration(),
-                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const AppMark(),
+                          const SizedBox(width: 12),
+                          Text(
+                            'Cash Client',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: brand.onHeader,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 18,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
                       Text(
                         'Set up this phone',
-                        style: textTheme.titleLarge?.copyWith(
-                          color: gradients.panelText,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        'Cash Client',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: gradients.panelTextSecondary,
+                        style: textTheme.headlineMedium?.copyWith(
+                          color: brand.onHeader,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 30,
                         ),
                       ),
                       const SizedBox(height: 20),
-                      Center(
-                        child: ConstrainedBox(
-                          constraints:
-                              const BoxConstraints(maxWidth: _cardMaxWidth),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                for (final note
-                                    in widget.controller.keptPayments) ...[
-                                  SetupBanner(
-                                    key: Key('setup.kept.${note.creditUnionId}'),
-                                    message: note.message,
-                                    isError: false,
-                                  ),
-                                  const SizedBox(height: 12),
-                                ],
-                                GlassCard(child: _buildCard(context)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            'Version ${widget.appInfo.versionLabel} · '
-                            'Powered by Bynex Labs',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: gradients.panelTextSecondary,
-                            ),
-                          ),
+                      Text(
+                        _hint,
+                        style: textTheme.bodyLarge?.copyWith(
+                          color: brand.onHeader,
+                          fontSize: 15,
                         ),
                       ),
                     ],
                   ),
                 ),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: _bodyMaxWidth),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+                        child: _buildBody(context),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildCard(BuildContext context) {
-    final theme = Theme.of(context);
-    final gradients = AppGradients.of(context);
-    final textTheme = theme.textTheme;
+  Widget _buildBody(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final startError = widget.controller.startError;
     final canSubmit = startError == null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Everything on the glass uses the main panel colour; the secondary
-        // tone is too faint on dark-mode glass.
+        for (final note in widget.controller.keptPayments) ...[
+          SetupBanner(
+            key: Key('setup.kept.${note.creditUnionId}'),
+            message: note.message,
+            isError: false,
+          ),
+          const SizedBox(height: 20),
+        ],
         Text(
           'Setup code from your credit union',
-          style: textTheme.titleMedium?.copyWith(
-            color: gradients.panelText,
+          style: textTheme.labelLarge?.copyWith(
+            color: scheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         TextField(
           key: const Key('setup.code'),
           controller: _codeController,
           enabled: canSubmit && !_submitting,
-          textAlign: TextAlign.center,
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
           enableSuggestions: false,
@@ -174,17 +165,14 @@ class SetupScreenState extends State<SetupScreen> {
             letterSpacing: _codeLetterSpacing,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
-          decoration: const InputDecoration(
-            hintText: _codeHint,
-            prefixIcon: Icon(Icons.key_outlined),
-          ),
+          decoration: const InputDecoration(hintText: _codeHint),
           onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: 12),
-        Text(
-          _warning,
-          key: const Key('setup.warning'),
-          style: textTheme.bodyMedium?.copyWith(color: gradients.panelText),
+        const SizedBox(height: 20),
+        const InfoNote(
+          key: Key('setup.warning'),
+          icon: Icons.info_outline,
+          message: _warning,
         ),
         if (startError != null) ...[
           const SizedBox(height: 16),
@@ -193,22 +181,29 @@ class SetupScreenState extends State<SetupScreen> {
           const SizedBox(height: 16),
           SetupBanner(key: const Key('setup.error'), message: _error!),
         ],
+        const Spacer(),
         const SizedBox(height: 20),
-        GradientButton(
+        PrimaryButton(
           key: const Key('setup.submit'),
           // Stays enabled while sending so the spinner sits on the full
-          // gradient; _submit ignores repeat taps instead.
+          // colour; _submit ignores repeat taps instead.
           onPressed: canSubmit ? _submit : null,
           child: _submitting
               ? SizedBox.square(
                   dimension: _spinnerSize,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: gradients.onButton,
+                    color: scheme.onPrimary,
                     semanticsLabel: 'Setting up',
                   ),
                 )
               : const Text('Set up'),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Version ${widget.appInfo.versionLabel} · Powered by Bynex Labs',
+          textAlign: TextAlign.center,
+          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
       ],
     );

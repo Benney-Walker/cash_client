@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_brand.dart';
 import '../theme/app_status_colors.dart';
 
 /// A message on the setup screen: an error, or a notice (payments kept
-/// after a release). Solid tints, so they read the same on any part of the
-/// wash.
+/// after a release): red for errors, the soft yellow note otherwise.
 class SetupBanner extends StatelessWidget {
   const SetupBanner({
     super.key,
@@ -20,9 +20,9 @@ class SetupBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = AppStatusColors.of(context);
-    final foreground = isError ? status.danger : status.warning;
-    final background =
-        isError ? status.dangerContainer : status.warningContainer;
+    final brand = AppBrand.of(context);
+    final foreground = isError ? status.danger : brand.onNote;
+    final background = isError ? status.dangerContainer : brand.note;
 
     return Semantics(
       liveRegion: true,
