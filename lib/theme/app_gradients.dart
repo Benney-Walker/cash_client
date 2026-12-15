@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// The lighter gradients shared with the desktop app: the pale wash behind
+/// TRANSITIONAL (redesign 2026-12-15): screens not yet rebuilt still read
+/// this, so it now maps onto the flat yellow/black palette. It is removed in
+/// the clean-up step of the build plan.
+///
+/// Formerly the lighter gradients shared with the desktop app: the pale wash behind
 /// the sign-in screen, its illustration and glass labels, the soft page
 /// glows, and the gradient primary button.
 ///
@@ -50,50 +54,50 @@ class AppGradients extends ThemeExtension<AppGradients> {
     button: LinearGradient(
       begin: Alignment.centerLeft,
       end: Alignment.centerRight,
-      colors: AppColors.lightButtonStops,
+      colors: [AppColors.lightAction, AppColors.lightAction],
     ),
-    onButton: AppColors.lightOnButton,
+    onButton: AppColors.lightOnAction,
     panel: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: AppColors.lightPanelStops,
+      colors: [AppColors.lightHeader, AppColors.lightHeader],
     ),
-    panelGlows: AppColors.lightPanelGlows,
-    panelText: AppColors.lightPanelText,
-    panelTextSecondary: AppColors.lightPanelTextSecondary,
+    panelGlows: [Color(0x00FFCC00)],
+    panelText: AppColors.lightOnHeader,
+    panelTextSecondary: AppColors.lightOnHeaderSubtle,
     illustration: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: AppColors.lightIllustrationStops,
+      colors: [AppColors.black, AppColors.black],
     ),
-    glassFill: AppColors.lightGlassFill,
-    glassBorder: AppColors.lightGlassBorder,
-    pageGlows: AppColors.lightPageGlows,
+    glassFill: AppColors.lightCard,
+    glassBorder: AppColors.lightBorder,
+    pageGlows: [Color(0x00FFFFFF)],
   );
 
   static const dark = AppGradients(
     button: LinearGradient(
       begin: Alignment.centerLeft,
       end: Alignment.centerRight,
-      colors: AppColors.darkButtonStops,
+      colors: [AppColors.darkAction, AppColors.darkAction],
     ),
-    onButton: AppColors.darkOnButton,
+    onButton: AppColors.darkOnAction,
     panel: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: AppColors.darkPanelStops,
+      colors: [AppColors.darkHeader, AppColors.darkHeader],
     ),
-    panelGlows: AppColors.darkPanelGlows,
-    panelText: AppColors.darkPanelText,
-    panelTextSecondary: AppColors.darkPanelTextSecondary,
+    panelGlows: [Color(0x00000000)],
+    panelText: AppColors.darkOnHeader,
+    panelTextSecondary: AppColors.darkOnHeaderSubtle,
     illustration: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: AppColors.darkIllustrationStops,
+      colors: [AppColors.yellow, AppColors.yellow],
     ),
-    glassFill: AppColors.darkGlassFill,
-    glassBorder: AppColors.darkGlassBorder,
-    pageGlows: AppColors.darkPageGlows,
+    glassFill: AppColors.darkCard,
+    glassBorder: AppColors.darkBorder,
+    pageGlows: [Color(0x00000000)],
   );
 
   static AppGradients of(BuildContext context) =>

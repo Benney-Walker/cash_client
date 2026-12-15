@@ -68,7 +68,7 @@ class _ShieldPainter extends CustomPainter {
     );
 
     // The keyhole stays the brand indigo in both modes; it sits on white.
-    final keyhole = Paint()..color = AppColors.lightPrimary;
+    final keyhole = Paint()..color = AppColors.black;
     canvas.drawCircle(const Offset(110, 119), 5, keyhole);
     canvas.drawRRect(
       RRect.fromRectAndRadius(

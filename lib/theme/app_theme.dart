@@ -1,128 +1,162 @@
 import 'package:flutter/material.dart';
 
+import 'app_brand.dart';
 import 'app_colors.dart';
 import 'app_gradients.dart';
 import 'app_status_colors.dart';
 
-/// Light and dark [ThemeData] for the collector app.
+/// Light and dark [ThemeData] for the collector app, in the yellow, black
+/// and white style chosen 2026-12-14 (project doc "Mobile Redesign — Screen
+/// Choices").
 ///
 /// The colour schemes are written out in full instead of using
-/// `ColorScheme.fromSeed`. A seed would generate its own tones, and the agreed
-/// palette (and its contrast checks) would no longer be what ships.
+/// `ColorScheme.fromSeed`, so the agreed palette is what ships.
 ///
 /// Surface roles are used consistently in both modes:
-/// `surface` is the page, `surfaceContainerLow` is a card,
-/// `surfaceContainerHigh` is a raised area such as a sheet, and
-/// `outlineVariant` is the hairline border.
+/// `surface` is the page, `surfaceContainerLow` is a card or the bottom bar,
+/// `surfaceContainer` is a quiet grey panel, `surfaceContainerHigh` a chip
+/// on it, `outlineVariant` the hairline border and `outline` a text field's
+/// edge. `primary` is the main
+/// button: black in light mode, yellow in dark mode.
 abstract final class AppTheme {
-  /// Bundled (see pubspec.yaml) so every phone shows the same font as the
-  /// desktop app.
+  /// Bundled (see pubspec.yaml) so every phone shows the same font.
   static const String fontFamily = 'Inter';
 
   // Field use: thumbs, gloves, a moving tricycle. Material's 48dp minimum is
-  // the floor for anything tappable.
+  // the floor for anything tappable; main buttons are 52.
   static const double minTouchTarget = 48;
-  static const double cardRadius = 16;
+  static const double buttonHeight = 52;
+  static const double cardRadius = 12;
   static const double controlRadius = 12;
+
+  /// Side padding of every screen's content.
+  static const double pagePadding = 24;
 
   static ThemeData get light => _build(
         const ColorScheme(
           brightness: Brightness.light,
-          primary: AppColors.lightPrimary,
-          onPrimary: AppColors.lightOnPrimary,
-          primaryContainer: AppColors.lightPrimaryContainer,
-          onPrimaryContainer: AppColors.lightOnPrimaryContainer,
-          secondary: AppColors.lightSecondary,
-          onSecondary: AppColors.lightOnSecondary,
-          secondaryContainer: AppColors.lightSecondaryContainer,
-          onSecondaryContainer: AppColors.lightOnSecondaryContainer,
+          primary: AppColors.lightAction,
+          onPrimary: AppColors.lightOnAction,
+          primaryContainer: AppColors.lightNote,
+          onPrimaryContainer: AppColors.lightOnNote,
+          secondary: AppColors.yellow,
+          onSecondary: AppColors.black,
+          secondaryContainer: AppColors.yellow,
+          onSecondaryContainer: AppColors.black,
           error: AppColors.lightError,
-          onError: AppColors.lightOnError,
+          onError: AppColors.white,
           errorContainer: AppColors.lightErrorContainer,
-          onErrorContainer: AppColors.lightOnErrorContainer,
-          surface: AppColors.lightBackground,
+          onErrorContainer: AppColors.lightError,
+          surface: AppColors.lightPage,
           onSurface: AppColors.lightText,
           onSurfaceVariant: AppColors.lightTextSecondary,
           surfaceContainerLowest: AppColors.lightCard,
           surfaceContainerLow: AppColors.lightCard,
-          surfaceContainer: AppColors.lightContainer,
-          surfaceContainerHigh: AppColors.lightRaised,
-          surfaceContainerHighest: AppColors.lightRaisedHighest,
-          outline: AppColors.lightOutline,
+          surfaceContainer: AppColors.lightQuiet,
+          surfaceContainerHigh: AppColors.lightQuietHigh,
+          surfaceContainerHighest: AppColors.lightQuietHigh,
+          outline: AppColors.lightFieldOutline,
           outlineVariant: AppColors.lightBorder,
           inverseSurface: AppColors.lightText,
-          onInverseSurface: AppColors.lightBackground,
-          inversePrimary: AppColors.darkPrimary,
+          onInverseSurface: AppColors.lightPage,
+          inversePrimary: AppColors.yellow,
           surfaceTint: Colors.transparent,
         ),
         AppStatusColors.light,
+        AppBrand.light,
         AppGradients.light,
       );
 
   static ThemeData get dark => _build(
         const ColorScheme(
           brightness: Brightness.dark,
-          primary: AppColors.darkPrimary,
-          onPrimary: AppColors.darkOnPrimary,
-          primaryContainer: AppColors.darkPrimaryContainer,
-          onPrimaryContainer: AppColors.darkOnPrimaryContainer,
-          secondary: AppColors.darkSecondary,
-          onSecondary: AppColors.darkOnSecondary,
-          secondaryContainer: AppColors.darkSecondaryContainer,
-          onSecondaryContainer: AppColors.darkOnSecondaryContainer,
+          primary: AppColors.darkAction,
+          onPrimary: AppColors.darkOnAction,
+          primaryContainer: AppColors.darkNote,
+          onPrimaryContainer: AppColors.darkOnNote,
+          secondary: AppColors.yellow,
+          onSecondary: AppColors.black,
+          secondaryContainer: AppColors.yellow,
+          onSecondaryContainer: AppColors.black,
           error: AppColors.darkError,
-          onError: AppColors.darkOnError,
+          onError: AppColors.black,
           errorContainer: AppColors.darkErrorContainer,
-          onErrorContainer: AppColors.darkOnErrorContainer,
-          surface: AppColors.darkBackground,
+          onErrorContainer: AppColors.darkError,
+          surface: AppColors.darkPage,
           onSurface: AppColors.darkText,
           onSurfaceVariant: AppColors.darkTextSecondary,
-          surfaceContainerLowest: AppColors.darkLowest,
+          surfaceContainerLowest: AppColors.darkPage,
           surfaceContainerLow: AppColors.darkCard,
-          surfaceContainer: AppColors.darkContainer,
-          surfaceContainerHigh: AppColors.darkRaised,
-          surfaceContainerHighest: AppColors.darkRaisedHighest,
-          outline: AppColors.darkOutline,
+          surfaceContainer: AppColors.darkQuiet,
+          surfaceContainerHigh: AppColors.darkQuietHigh,
+          surfaceContainerHighest: AppColors.darkQuietHigh,
+          outline: AppColors.darkFieldOutline,
           outlineVariant: AppColors.darkBorder,
           inverseSurface: AppColors.darkText,
-          onInverseSurface: AppColors.darkBackground,
-          inversePrimary: AppColors.lightPrimary,
+          onInverseSurface: AppColors.darkPage,
+          inversePrimary: AppColors.black,
           surfaceTint: Colors.transparent,
         ),
         AppStatusColors.dark,
+        AppBrand.dark,
         AppGradients.dark,
       );
 
   static ThemeData _build(
     ColorScheme scheme,
     AppStatusColors status,
+    AppBrand brand,
     AppGradients gradients,
   ) {
     final controlShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(controlRadius),
     );
-    const buttonMinimumSize = Size(64, minTouchTarget);
+    const buttonMinimumSize = Size(64, buttonHeight);
+    const buttonText = TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+    );
+    final fieldBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(controlRadius),
+      borderSide: BorderSide(color: scheme.outline, width: 1.5),
+    );
+    final headerRule = brand.headerRule;
 
     return ThemeData(
       colorScheme: scheme,
       fontFamily: fontFamily,
       scaffoldBackgroundColor: scheme.surface,
-      extensions: [status, gradients],
+      // AppGradients stays registered until every screen is rebuilt.
+      extensions: [status, brand, gradients],
+      // Any screen still using an AppBar gets the header band.
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
+        backgroundColor: brand.header,
+        foregroundColor: brand.onHeader,
         elevation: 0,
-        // Keep the bar the page colour when content scrolls under it.
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          color: brand.onHeader,
+        ),
+        shape: headerRule == null
+            ? null
+            : Border(
+                bottom: BorderSide(
+                  color: headerRule,
+                  width: AppBrand.headerRuleHeight,
+                ),
+              ),
       ),
       cardTheme: CardThemeData(
-        color: scheme.surfaceContainerLow,
+        color: scheme.surfaceContainer,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(cardRadius),
-          side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
       // A button's text style replaces the ambient one rather than merging
@@ -132,56 +166,118 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: buttonMinimumSize,
           shape: controlShape,
-          textStyle: const TextStyle(
-            fontFamily: fontFamily,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: buttonText,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: buttonMinimumSize,
           shape: controlShape,
-          side: BorderSide(color: scheme.outline),
+          foregroundColor: scheme.onSurface,
+          backgroundColor: scheme.surface,
+          side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+          textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: buttonMinimumSize,
+          minimumSize: const Size(64, minTouchTarget),
           shape: controlShape,
+          foregroundColor: scheme.onSurface,
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            decoration: TextDecoration.underline,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: scheme.surfaceContainerLow,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(controlRadius),
-          borderSide: BorderSide(color: scheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(controlRadius),
-          borderSide: BorderSide(color: scheme.outline),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(controlRadius),
+        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+        border: fieldBorder,
+        enabledBorder: fieldBorder,
+        focusedBorder: fieldBorder.copyWith(
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
-      ),
-      segmentedButtonTheme: const SegmentedButtonThemeData(
-        style: ButtonStyle(
-          // Material's default is 40dp, below the field-use minimum.
-          minimumSize: WidgetStatePropertyAll(Size(0, minTouchTarget)),
+        errorBorder: fieldBorder.copyWith(
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
+        ),
+        focusedErrorBorder: fieldBorder.copyWith(
+          borderSide: BorderSide(color: scheme.error, width: 2),
         ),
       ),
-      // Selected chips (the history filters) use the soft indigo pill, as in
-      // the approved design. The pairing is in the contrast tests.
+      // Switches like Savings/Shares and System/Light/Dark: a grey track with
+      // the chosen part in yellow.
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(0, minTouchTarget)),
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          shape: WidgetStatePropertyAll(controlShape),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? AppColors.yellow
+                : scheme.surfaceContainer,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? AppColors.black
+                : scheme.onSurfaceVariant,
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(
+              fontFamily: fontFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+      // Filter pills (History): the chosen one in the main-button colours.
       chipTheme: ChipThemeData(
-        selectedColor: scheme.primaryContainer,
-        checkmarkColor: scheme.onPrimaryContainer,
+        backgroundColor: scheme.surface,
+        selectedColor: scheme.primary,
+        checkmarkColor: scheme.onPrimary,
+        side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+        shape: const StadiumBorder(),
+        showCheckmark: false,
+        labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
         secondaryLabelStyle: TextStyle(
           fontFamily: fontFamily,
-          color: scheme.onPrimaryContainer,
+          fontWeight: FontWeight.w600,
+          color: scheme.onPrimary,
+        ),
+      ),
+      // Home / History / Settings: a yellow pill behind the active icon.
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.yellow,
+        elevation: 0,
+        height: 72,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.black
+                : scheme.onSurfaceVariant,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? scheme.onSurface
+                : scheme.onSurfaceVariant,
+          ),
         ),
       ),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
