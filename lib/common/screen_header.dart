@@ -12,6 +12,7 @@ class ScreenHeader extends StatelessWidget {
   const ScreenHeader({
     super.key,
     required this.title,
+    this.titleKey,
     this.subtitle,
     this.below,
     this.showBack = true,
@@ -19,6 +20,9 @@ class ScreenHeader extends StatelessWidget {
   });
 
   final String title;
+
+  /// Key on the title, for tests.
+  final Key? titleKey;
   final String? subtitle;
   final Widget? below;
   final bool showBack;
@@ -56,7 +60,7 @@ class ScreenHeader extends StatelessWidget {
                   icon: const Icon(Icons.arrow_back_ios_new, size: 22),
                 ),
               if (showBack) const SizedBox(width: 4),
-              Expanded(child: Text(title, style: titleStyle)),
+              Expanded(child: Text(title, key: titleKey, style: titleStyle)),
             ],
           ),
           if (subtitleText != null)

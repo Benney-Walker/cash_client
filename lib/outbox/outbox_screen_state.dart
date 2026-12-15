@@ -56,80 +56,120 @@ class _OutboxScreenState extends State<OutboxScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: ListenableBuilder(
-          listenable: widget.outbox,
-          builder: (context, _) {
-            final outbox = widget.outbox;
-            final now = outbox.now();
-            final refused = outbox.refused;
-            final waiting = outbox.waiting;
-            return ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                const _OutboxHeader(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    return Scaffold(
+      body: ListenableBuilder(
+        listenable: widget.outbox,
+        builder: (context, _) {
+          final outbox = widget.outbox;
+          final now = outbox.now();
+          final refused = outbox.refused;
+          final waiting = outbox.waiting;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ScreenHeader(
+                title: 'Outbox',
+                titleKey: const Key('outbox.title'),
+                subtitle: "Payments the server doesn't have yet",
+                below: outbox.isEmpty
+                    ? null
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: _CountTile(
+                              key: const Key('outbox.waitingCount'),
+                              count: waiting.length,
+                              label: 'On this phone',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _CountTile(
+                              key: const Key('outbox.refusedCount'),
+                              count: refused.length,
+                              label: 'Refused',
+                              danger: refused.isNotEmpty,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTheme.pagePadding,
+                    16,
+                    AppTheme.pagePadding,
+                    16,
+                  ),
+                  children: [
+                    if (outbox.isEmpty) const _EmptyOutbox(),
+                    for (final (i, p) in refused.indexed) ...[
+                      _RefusedRow(key: Key('outbox.refused.$i'), payment: p),
+                      const SizedBox(height: 10),
+                    ],
+                    for (final (i, p) in waiting.indexed) ...[
+                      _WaitingRow(
+                        key: Key('outbox.waiting.$i'),
+                        index: i,
+                        payment: p,
+                        now: now,
+                        onCorrect: widget.onCorrect,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                ),
+              ),
+              if (!outbox.isEmpty)
+                SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(
+                    AppTheme.pagePadding,
+                    0,
+                    AppTheme.pagePadding,
+                    16,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (outbox.isEmpty) const _EmptyOutbox(),
+                      Text(
+                        'Payments are sent when their 5 minutes are up and '
+                        "the phone is online, even when the app is closed. "
+                        'Refused payments are tried again each time.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.5,
+                        ),
+                      ),
+                      // Try again belongs to refused payments: waiting ones
+                      // go by themselves.
                       if (refused.isNotEmpty) ...[
-                        _SectionLabel.refused(count: refused.length),
-                        const SizedBox(height: 8),
-                        for (final (i, p) in refused.indexed)
-                          _RefusedRow(key: Key('outbox.refused.$i'), payment: p),
-                        const SizedBox(height: 4),
-                        OutlinedButton.icon(
+                        const SizedBox(height: 12),
+                        PrimaryButton(
                           key: const Key('outbox.tryAgain'),
                           onPressed: _tryAgain,
-                          icon: _syncing
-                              ? const SizedBox.square(
-                                  dimension: 18,
+                          child: _syncing
+                              ? SizedBox.square(
+                                  dimension: 22,
                                   child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                                    strokeWidth: 2.5,
+                                    color: scheme.onPrimary,
                                     semanticsLabel: 'Sending',
                                   ),
                                 )
-                              : const Icon(Icons.refresh),
-                          label: const Text('Try again now'),
-                        ),
-                        const SizedBox(height: 20),
-                      ],
-                      if (waiting.isNotEmpty) ...[
-                        _SectionLabel.waiting(count: waiting.length),
-                        const SizedBox(height: 8),
-                        for (final (i, p) in waiting.indexed)
-                          _WaitingRow(
-                            key: Key('outbox.waiting.$i'),
-                            index: i,
-                            payment: p,
-                            now: now,
-                            onCorrect: widget.onCorrect,
-                          ),
-                      ],
-                      if (!outbox.isEmpty) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          'Payments are sent when their 5 minutes are up and '
-                          "the phone is online, even when the app is closed. "
-                          'Refused payments are tried again each time.',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color:
-                                  Theme.of(context).colorScheme.onSurfaceVariant),
+                              : const Text('Try again now'),
                         ),
                       ],
                     ],
                   ),
                 ),
-              ],
-            );
-          },
-        ),
+            ],
+          );
+        },
       ),
     );
   }
