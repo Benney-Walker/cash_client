@@ -205,36 +205,66 @@ class _SubmitDayScreenState extends State<SubmitDayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: ListenableBuilder(
-          listenable: widget.outbox,
-          builder: (context, _) => RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              padding: EdgeInsets.zero,
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                _Header(
-                  child: _loading && _summary == null && _submission == null
-                      ? null
-                      : _submission != null
-                          ? _WaitingCard(submission: _submission!)
-                          : _summary != null
-                              ? _TodayCard(summary: _summary!)
-                              : null,
+    return Scaffold(
+      body: ListenableBuilder(
+        listenable: widget.outbox,
+        builder: (context, _) {
+          final ready = _submission == null && _summary != null;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Header(
+                child: _loading && _summary == null && _submission == null
+                    ? null
+                    : _submission != null
+                        ? _WaitingCard(submission: _submission!)
+                        : _summary != null
+                            ? _TodayCard(summary: _summary!)
+                            : null,
+              ),
+              if (_loading) const LinearProgressIndicator(minHeight: 2),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTheme.pagePadding,
+                      12,
+                      AppTheme.pagePadding,
+                      16,
+                    ),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [_body(context)],
+                  ),
                 ),
-                if (_loading) const LinearProgressIndicator(minHeight: 2),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  child: _body(context),
+              ),
+              if (ready)
+                SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(
+                    AppTheme.pagePadding,
+                    0,
+                    AppTheme.pagePadding,
+                    16,
+                  ),
+                  child: PrimaryButton(
+                    key: const Key('submit.button'),
+                    onPressed: _submitting ? null : _submit,
+                    child: _submitting
+                        ? SizedBox.square(
+                            dimension: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Theme.of(context).colorScheme.onPrimary,
+                              semanticsLabel: 'Submitting',
+                            ),
+                          )
+                        : const Text('Submit collections'),
+                  ),
                 ),
-              ],
-            ),
-          ),
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -253,54 +283,17 @@ class _SubmitDayScreenState extends State<SubmitDayScreen> {
       return _LoadError(message: _loadError!, onRetry: _load);
     }
 
-    final outbox = widget.outbox;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                _AmountRow(label: 'Savings', amount: summary.savingsTotal),
-                const SizedBox(height: 6),
-                _AmountRow(label: 'Shares', amount: summary.sharesTotal),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _outboxCheck(outbox),
-              ],
-            ),
-          ),
-        ),
+        _AmountRow(label: 'Savings', amount: summary.savingsTotal),
+        _AmountRow(label: 'Shares', amount: summary.sharesTotal),
+        const SizedBox(height: 16),
+        _outboxCheck(widget.outbox),
         if (_submitError != null) ...[
           const SizedBox(height: 12),
           _ErrorBanner(message: _submitError!),
         ],
-        const SizedBox(height: 16),
-        GradientButton(
-          key: const Key('submit.button'),
-          onPressed: _submitting ? null : _submit,
-          child: _submitting
-              ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    semanticsLabel: 'Submitting',
-                  ),
-                )
-              : const Text('Submit collections'),
-        ),
       ],
     );
   }

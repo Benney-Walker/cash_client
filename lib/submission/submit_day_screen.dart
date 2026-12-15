@@ -1,19 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../collector/collector_api.dart';
 import '../collector/collector_models.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_button.dart';
 import '../common/money.dart';
-import '../common/wash_header.dart';
+import '../common/primary_button.dart';
+import '../common/screen_header.dart';
 import '../outbox/outbox.dart';
 import '../outbox/outbox_screen.dart';
 import '../sync/payment_sync.dart';
-import '../theme/app_gradients.dart';
+import '../theme/app_brand.dart';
 import '../theme/app_status_colors.dart';
+import '../theme/app_theme.dart';
 import 'day_closure.dart';
 
 part 'submit_day_screen_state.dart';
