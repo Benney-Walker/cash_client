@@ -20,12 +20,12 @@ part 'history_screen_submission_card.dart';
 part 'history_screen_load_error.dart';
 part 'history_screen_empty_history.dart';
 
-/// The collector's history, design Y1 ("wash header") with the day
-/// switcher Y-A (owner decisions 2026-11-24):
+/// The collector's history, design Y1 with the day switcher Y-A (owner
+/// decisions 2026-11-24), laid out as design A "day switcher in the header"
+/// (owner 2026-12-14):
 ///
-/// - The wash across the top with a glass strip: arrows to step between
-///   today and the 6 days before it (7 days in all), and that day's count
-///   and total.
+/// - The header band with round arrows to step between today and the 6
+///   days before it (7 days in all), and that day's total and count.
 /// - Type filters, then the day's payments as the server has them
 ///   (`GET /api/collector/v1/payments?date=`), newest first, failed ones
 ///   with the server's reason. Payments still on the phone aren't here:

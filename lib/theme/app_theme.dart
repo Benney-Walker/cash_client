@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'app_brand.dart';
 import 'app_colors.dart';
-import 'app_gradients.dart';
 import 'app_status_colors.dart';
 
 /// Light and dark [ThemeData] for the collector app, in the yellow, black
@@ -64,7 +63,6 @@ abstract final class AppTheme {
         ),
         AppStatusColors.light,
         AppBrand.light,
-        AppGradients.light,
       );
 
   static ThemeData get dark => _build(
@@ -99,14 +97,12 @@ abstract final class AppTheme {
         ),
         AppStatusColors.dark,
         AppBrand.dark,
-        AppGradients.dark,
       );
 
   static ThemeData _build(
     ColorScheme scheme,
     AppStatusColors status,
     AppBrand brand,
-    AppGradients gradients,
   ) {
     final controlShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(controlRadius),
@@ -127,8 +123,7 @@ abstract final class AppTheme {
       colorScheme: scheme,
       fontFamily: fontFamily,
       scaffoldBackgroundColor: scheme.surface,
-      // AppGradients stays registered until every screen is rebuilt.
-      extensions: [status, brand, gradients],
+      extensions: [status, brand],
       // Any screen still using an AppBar gets the header band.
       appBarTheme: AppBarTheme(
         backgroundColor: brand.header,
