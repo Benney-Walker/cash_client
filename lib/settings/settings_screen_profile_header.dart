@@ -1,17 +1,21 @@
 part of 'settings_screen.dart';
 
+/// The header band: the title, then the collector's initials, name and
+/// staff ID.
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({required this.staffId, required this.staffName});
+
+  static const _avatarSize = 56.0;
 
   final String staffId;
   final String staffName;
 
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
+    final brand = AppBrand.of(context);
     final textTheme = Theme.of(context).textTheme;
-
-    return WashHeader(
+    return BrandHeader(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -20,43 +24,46 @@ class _ProfileHeader extends StatelessWidget {
             child: Text(
               'Settings',
               style: textTheme.titleLarge?.copyWith(
-                color: gradients.panelText,
-                fontWeight: FontWeight.w600,
+                color: brand.onHeader,
+                fontWeight: FontWeight.w800,
+                fontSize: 22,
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          GlassCard(
-            padding: const EdgeInsets.all(12),
-            radius: 16,
-            child: Row(
-              children: [
-                InitialsAvatar(name: staffName),
-                const SizedBox(width: 12),
-                Expanded(
-                  // Everything on the glass uses panelText; see GlassCard.
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        displayName(staffName),
-                        key: const Key('settings.staffName'),
-                        style: textTheme.titleMedium?.copyWith(
-                          color: gradients.panelText,
-                          fontWeight: FontWeight.w600,
-                        ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              InitialsAvatar(
+                name: staffName,
+                size: _avatarSize,
+                onHeader: true,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayName(staffName),
+                      key: const Key('settings.staffName'),
+                      style: textTheme.titleMedium?.copyWith(
+                        color: brand.onHeader,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 18,
                       ),
-                      Text(
-                        'Staff ID $staffId · Collector',
-                        key: const Key('settings.staffId'),
-                        style: textTheme.bodySmall
-                            ?.copyWith(color: gradients.panelText),
+                    ),
+                    Text(
+                      'Staff ID $staffId · Collector',
+                      key: const Key('settings.staffId'),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: brand.onHeaderSubtle,
+                        fontSize: 13,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),

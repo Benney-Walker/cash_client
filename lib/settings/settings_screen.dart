@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../common/glass_card.dart';
+import '../common/brand_header.dart';
 import '../common/initials_avatar.dart';
 import '../common/names.dart';
-import '../common/wash_header.dart';
-import '../theme/app_gradients.dart';
+import '../theme/app_brand.dart';
+import '../theme/app_status_colors.dart';
+import '../theme/app_theme.dart';
 import 'app_info.dart';
 import 'theme_controller.dart';
 
@@ -13,12 +13,12 @@ part 'settings_screen_profile_header.dart';
 part 'settings_screen_appearance_card.dart';
 part 'settings_screen_about_card.dart';
 
-/// Settings, design S1 ("profile header"): the wash header with the
-/// collector's initials, name and staff ID on a glass card, then the
-/// Appearance and About cards and Sign out on the plain page.
+/// Settings, design A "profile in the header" (owner 2026-12-14): the
+/// collector's initials, name and staff ID in the header band, then
+/// Appearance, About and Sign out on the page.
 ///
-/// There's no primary action here, so no gradient button; Sign out is
-/// outlined.
+/// There's no main action here, so no main button; Sign out is outlined in
+/// red.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -41,36 +41,39 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // The wash runs under the status bar, so its icons follow the wash.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            _ProfileHeader(staffId: staffId, staffName: staffName),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _AppearanceCard(theme: theme),
-                  const SizedBox(height: 12),
-                  _AboutCard(appInfo: appInfo),
-                  const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    key: const Key('settings.signOut'),
-                    onPressed: onSignOut,
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Sign out'),
-                  ),
-                ],
-              ),
+    final status = AppStatusColors.of(context);
+    return Scaffold(
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          _ProfileHeader(staffId: staffId, staffName: staffName),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.pagePadding,
+              22,
+              AppTheme.pagePadding,
+              24,
             ),
-          ],
-        ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _AppearanceCard(theme: theme),
+                const SizedBox(height: 24),
+                _AboutCard(appInfo: appInfo),
+                const SizedBox(height: 32),
+                OutlinedButton.icon(
+                  key: const Key('settings.signOut'),
+                  onPressed: onSignOut,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: status.danger,
+                  ),
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Sign out'),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
