@@ -44,24 +44,20 @@ class _RecentListState extends State<_RecentList> {
   @override
   Widget build(BuildContext context) {
     final now = widget.now();
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < widget.payments.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 60),
-            PaymentRow(
-              key: Key('home.recent.$i'),
-              payment: widget.payments[i],
-              now: now,
-              onTap: widget.payments[i].phonePayment == null
-                  ? null
-                  : widget.onOpenOutbox,
-            ),
-          ],
+    return Column(
+      children: [
+        for (var i = 0; i < widget.payments.length; i++) ...[
+          PaymentRow(
+            key: Key('home.recent.$i'),
+            payment: widget.payments[i],
+            now: now,
+            onTap: widget.payments[i].phonePayment == null
+                ? null
+                : widget.onOpenOutbox,
+          ),
+          const Divider(height: 1),
         ],
-      ),
+      ],
     );
   }
 }

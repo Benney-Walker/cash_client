@@ -19,39 +19,62 @@ class _OutboxRow extends StatelessWidget {
     final status = AppStatusColors.of(context);
     final secondary =
         textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+      side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+    );
 
-    return Card(
-      margin: EdgeInsets.zero,
+    return Material(
+      color: scheme.surfaceContainerLow,
+      shape: shape,
       clipBehavior: Clip.antiAlias,
-      child: ListTile(
+      child: InkWell(
         key: const Key('home.outbox'),
         onTap: onTap,
-        leading: Icon(Icons.outbox_outlined, color: scheme.primary),
-        title: const Text('Outbox'),
-        subtitle: Text.rich(
-          TextSpan(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
             children: [
-              if (waiting > 0) TextSpan(text: '$waiting waiting', style: secondary),
-              if (waiting > 0 && refused > 0)
-                TextSpan(text: ' · ', style: secondary),
-              if (refused > 0) ...[
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Icon(Icons.block, size: 14, color: status.danger),
-                ),
-                TextSpan(
-                  text: ' $refused refused',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: status.danger,
+              Icon(Icons.inbox_outlined, color: scheme.onSurface),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Outbox',
+                  style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
+                    fontSize: 15,
                   ),
                 ),
-              ],
+              ),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    if (waiting > 0)
+                      TextSpan(text: '$waiting waiting', style: secondary),
+                    if (waiting > 0 && refused > 0)
+                      TextSpan(text: ' · ', style: secondary),
+                    if (refused > 0) ...[
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Icon(Icons.block, size: 14, color: status.danger),
+                      ),
+                      TextSpan(
+                        text: ' $refused refused',
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: status.danger,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                key: const Key('home.outboxSummary'),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right, color: scheme.onSurface),
             ],
           ),
-          key: const Key('home.outboxSummary'),
         ),
-        trailing: const Icon(Icons.chevron_right),
       ),
     );
   }

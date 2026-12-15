@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../common/glass_card.dart';
-import '../common/gradient_button.dart';
-import '../common/wash_header.dart';
+import '../common/brand_header.dart';
 import '../common/names.dart';
-import '../theme/app_gradients.dart';
+import '../common/primary_button.dart';
+import '../common/quiet_card.dart';
+import '../theme/app_brand.dart';
 import '../theme/app_status_colors.dart';
+import '../theme/app_theme.dart';
 import 'payment_row.dart';
 import 'today.dart';
 
@@ -21,15 +21,18 @@ part 'home_screen_recent_list.dart';
 part 'home_screen_recent_list_state.dart';
 part 'home_screen_outbox_row.dart';
 part 'home_screen_location_off.dart';
-part 'home_screen_icon_label.dart';
+part 'home_screen_action_tiles.dart';
+part 'home_screen_tile_content.dart';
+part 'home_screen_figure_tile.dart';
 part 'home_screen_empty_recent.dart';
 
-/// The collector's home, design H1 ("wash header"): the pale gradient wash
-/// across the top with the greeting and today's total on a glass card,
-/// then the actions and recent records on the plain page.
+/// The collector's home, design B "today card and action tiles" (owner
+/// 2026-12-14): the greeting and name in the yellow/black header; a grey
+/// card with today's total, savings and shares; two square action tiles;
+/// then the Outbox row and the recent payments.
 ///
-/// When payments are waiting on the phone or were refused, an Outbox row
-/// sits above the actions (design R2) and opens the Outbox.
+/// When payments are waiting on the phone or were refused, the Outbox row
+/// sits under the action tiles and opens the Outbox.
 ///
 /// Record deposit opens the payment flow and Submit today's collections the
 /// Submit today screen.
@@ -38,8 +41,8 @@ part 'home_screen_empty_recent.dart';
 /// owner decisions 2026-11-24): the server's day summary plus the payments
 /// still on the phone. Pulling down refreshes them.
 ///
-/// While location is off or not allowed, Record deposit becomes "Turn on
-/// location to record" (design H-B): payments need a location point (D34,
+/// While location is off or not allowed, the Record deposit tile becomes
+/// "Turn on location to record" (design H-B): payments need a location point (D34,
 /// owner decision 2026-11-24).
 ///
 /// There's no Withdrawal button: collector withdrawal requests were removed
@@ -92,93 +95,77 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final textTheme = Theme.of(context).textTheme;
 
-    // The wash runs under the status bar, so its icons follow the wash.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: _MaybeRefresh(
-          onRefresh: onRefresh,
-          child: ListView(
-            // So pull-to-refresh works even when the page doesn't scroll.
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            children: [
-              _HomeHeader(
-                greeting: greetingFor(now()),
-                name: staffName,
-                today: today,
+    return Scaffold(
+      body: _MaybeRefresh(
+        onRefresh: onRefresh,
+        child: ListView(
+          // So pull-to-refresh works even when the page doesn't scroll.
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            _HomeHeader(greeting: greetingFor(now()), name: staffName),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pagePadding,
+                18,
+                AppTheme.pagePadding,
+                24,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (outboxWaiting + outboxRefused > 0) ...[
-                      _OutboxRow(
-                        waiting: outboxWaiting,
-                        refused: outboxRefused,
-                        onTap: onOpenOutbox,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    if (locationOff) ...[
-                      GradientButton(
-                        key: const Key('home.turnOnLocation'),
-                        onPressed: onTurnOnLocation,
-                        child: const _IconLabel(
-                          icon: Icons.location_on_outlined,
-                          label: 'Turn on location to record',
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const _LocationOff(),
-                    ] else
-                      GradientButton(
-                        key: const Key('home.recordDeposit'),
-                        onPressed: onRecordDeposit,
-                        child: const _IconLabel(
-                          icon: Icons.add,
-                          label: 'Record deposit',
-                        ),
-                      ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _TodayCard(today: today),
+                  const SizedBox(height: 14),
+                  _ActionTiles(
+                    locationOff: locationOff,
+                    onRecordDeposit: onRecordDeposit,
+                    onTurnOnLocation: onTurnOnLocation,
+                    onSubmitDay: onSubmitDay,
+                  ),
+                  if (locationOff) ...[
                     const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      key: const Key('home.submitDay'),
-                      onPressed: onSubmitDay,
-                      icon: const Icon(Icons.send_outlined),
-                      label: const Text("Submit today's collections"),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text('Recent', style: textTheme.titleMedium),
-                        ),
-                        TextButton(
-                          key: const Key('home.seeAll'),
-                          onPressed: onSeeAll,
-                          child: const Text('See all'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    if (today.recent.isEmpty)
-                      const _EmptyRecent()
-                    else
-                      _RecentList(
-                        payments: today.recent,
-                        onOpenOutbox: onOpenOutbox,
-                        now: now,
-                      ),
+                    const _LocationOff(),
                   ],
-                ),
+                  if (outboxWaiting + outboxRefused > 0) ...[
+                    const SizedBox(height: 14),
+                    _OutboxRow(
+                      waiting: outboxWaiting,
+                      refused: outboxRefused,
+                      onTap: onOpenOutbox,
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Recent',
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        key: const Key('home.seeAll'),
+                        onPressed: onSeeAll,
+                        child: const Text('See all'),
+                      ),
+                    ],
+                  ),
+                  if (today.recent.isEmpty)
+                    const _EmptyRecent()
+                  else
+                    _RecentList(
+                      payments: today.recent,
+                      onOpenOutbox: onOpenOutbox,
+                      now: now,
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -201,28 +201,36 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _select,
-        destinations: const [
-          NavigationDestination(
-            key: Key('nav.home'),
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+      // A hairline over the bar, as in the chosen designs.
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
           ),
-          NavigationDestination(
-            key: Key('nav.history'),
-            icon: Icon(Icons.history),
-            label: 'History',
-          ),
-          NavigationDestination(
-            key: Key('nav.settings'),
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: _select,
+          destinations: const [
+            NavigationDestination(
+              key: Key('nav.home'),
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              key: Key('nav.history'),
+              icon: Icon(Icons.history),
+              label: 'History',
+            ),
+            NavigationDestination(
+              key: Key('nav.settings'),
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'Settings',
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,44 +1,39 @@
 part of 'home_screen.dart';
 
-/// The wash across the top: greeting, name and today's total.
+/// The header band: greeting and name.
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({
-    required this.greeting,
-    required this.name,
-    required this.today,
-  });
+  const _HomeHeader({required this.greeting, required this.name});
 
   final String greeting;
   final String name;
-  final TodayView today;
 
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
+    final brand = AppBrand.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    return WashHeader(
+    return BrandHeader(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 22),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // On the open wash the lighter secondary tone is readable (at
-          // least 5:1); on the glass card below it isn't, so the card uses
-          // panelText throughout.
           Text(
             greeting,
-            style: textTheme.bodyMedium
-                ?.copyWith(color: gradients.panelTextSecondary),
+            style: textTheme.bodyMedium?.copyWith(
+              color: brand.onHeaderSubtle,
+              fontWeight: FontWeight.w500,
+            ),
           ),
+          const SizedBox(height: 4),
           Text(
             displayName(name),
             key: const Key('home.staffName'),
             style: textTheme.titleLarge?.copyWith(
-              color: gradients.panelText,
-              fontWeight: FontWeight.w600,
+              color: brand.onHeader,
+              fontWeight: FontWeight.w800,
+              fontSize: 22,
             ),
           ),
-          const SizedBox(height: 12),
-          _TodayCard(today: today),
         ],
       ),
     );

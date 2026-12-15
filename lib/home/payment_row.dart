@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../collector/payment_saved_screen.dart';
+import '../common/initials_avatar.dart';
 import '../common/names.dart';
 import '../theme/app_status_colors.dart';
 import 'today.dart';
@@ -42,22 +43,10 @@ class PaymentRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(
           children: [
-            ExcludeSemantics(
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: scheme.primaryContainer,
-                child: Text(
-                  initials(payment.memberName),
-                  style: textTheme.labelMedium?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
+            InitialsAvatar(name: payment.memberName),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -67,7 +56,9 @@ class PaymentRow extends StatelessWidget {
                     displayName(payment.memberName),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyLarge,
+                    style: textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(
                     '${payment.type.label} · ${payment.accountNumber} · '
@@ -96,7 +87,7 @@ class PaymentRow extends StatelessWidget {
                 Text(
                   payment.amount.format(),
                   style: textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
