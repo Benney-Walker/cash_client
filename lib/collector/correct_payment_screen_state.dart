@@ -51,7 +51,7 @@ class _CorrectPaymentScreenState extends State<_CorrectPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final left = widget.payment.timeLeft(widget.outbox.now());
-    final status = AppStatusColors.of(context);
+    final brand = AppBrand.of(context);
     final textTheme = Theme.of(context).textTheme;
     return RecordPaymentScreen(
       member: widget.member,
@@ -60,24 +60,31 @@ class _CorrectPaymentScreenState extends State<_CorrectPaymentScreen> {
       showNote: false,
       initialType: widget.payment.type,
       initialAmount: widget.payment.amount,
-      banner: Row(
-        children: [
-          Icon(Icons.schedule, size: 18, color: status.warning),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              left > Duration.zero
-                  ? '${formatCountdown(left)} left to correct'
-                  : "The 5 minutes are up: it's sent as it was",
-              key: const Key('correct.timeLeft'),
-              style: textTheme.bodyMedium?.copyWith(
-                color: status.warning,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [FontFeature.tabularFigures()],
+      banner: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: brand.note,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.schedule, size: 18, color: brand.onNote),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                left > Duration.zero
+                    ? '${formatCountdown(left)} left to correct'
+                    : "The 5 minutes are up: it's sent as it was",
+                key: const Key('correct.timeLeft'),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: brand.onNote,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       onContinue: (_, draft) => _save(draft),
     );

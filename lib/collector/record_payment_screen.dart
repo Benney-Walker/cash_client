@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../common/gradient_button.dart';
+import '../common/initials_avatar.dart';
 import '../common/money.dart';
+import '../common/primary_button.dart';
+import '../common/screen_header.dart';
+import '../theme/app_brand.dart';
+import '../theme/app_theme.dart';
 import 'collector_models.dart';
 
 part 'payment_draft.dart';
 part 'record_payment_screen_state.dart';
+part 'record_payment_screen_type_card.dart';
+part 'record_payment_screen_member_line.dart';
 
 /// Step 2 of recording a payment (design P1): the type, amount and an
-/// optional note for the chosen member.
+/// optional note for the chosen member. Laid out as design B "big amount"
+/// (owner 2026-12-14): the member in the header, the two accounts as cards
+/// and the amount large in the middle.
 ///
 /// The same form corrects a payment during its 5 minutes on the phone
 /// (design C1, owner decision 2026-11-24): filled in with [initialType]
@@ -36,7 +44,7 @@ class RecordPaymentScreen extends StatefulWidget {
   final PaymentType? initialType;
   final Cedis? initialAmount;
 
-  /// Shown under the member card, such as the time left to correct.
+  /// Shown under the amount, such as the time left to correct.
   final Widget? banner;
 
   @override
