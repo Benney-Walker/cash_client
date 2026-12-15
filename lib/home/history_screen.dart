@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../collector/collector_api.dart';
 import '../collector/collector_models.dart';
-import '../common/glass_card.dart';
+import '../common/brand_header.dart';
 import '../common/money.dart';
-import '../common/wash_header.dart';
-import '../theme/app_gradients.dart';
+import '../common/quiet_card.dart';
+import '../theme/app_brand.dart';
 import '../theme/app_status_colors.dart';
+import '../theme/app_theme.dart';
 import 'payment_row.dart';
 import 'today.dart';
 

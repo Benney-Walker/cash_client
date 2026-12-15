@@ -90,7 +90,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final day = _day;
     final state = _days[backendDate(day)];
     final summary = state?.summary;
@@ -100,77 +99,78 @@ class _HistoryScreenState extends State<HistoryScreen> {
     ];
     final submission = _submissionOn(day);
 
-    // The wash runs under the status bar, so its icons follow the wash.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: RefreshIndicator(
-          onRefresh: () => _load(force: true),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            children: [
-              _HistoryHeader(
-                dayLabel: historyDayLabel(day, _daysBack),
-                countLabel: summary == null
-                    ? (state?.loading ?? true ? 'Loading…' : '–')
-                    : paymentCountLabel(_filteredCount(summary)),
-                total: summary == null ? null : _filteredTotal(summary),
-                onPrevious: _daysBack < HistoryScreen.daysShown - 1
-                    ? () => _step(1)
-                    : null,
-                onNext: _daysBack > 0 ? () => _step(-1) : null,
+    return Scaffold(
+      body: RefreshIndicator(
+        onRefresh: () => _load(force: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            _HistoryHeader(
+              dayLabel: historyDayLabel(day, _daysBack),
+              countLabel: summary == null
+                  ? (state?.loading ?? true ? 'Loading…' : '–')
+                  : paymentCountLabel(_filteredCount(summary)),
+              total: summary == null ? null : _filteredTotal(summary),
+              onPrevious: _daysBack < HistoryScreen.daysShown - 1
+                  ? () => _step(1)
+                  : null,
+              onNext: _daysBack > 0 ? () => _step(-1) : null,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pagePadding,
+                16,
+                AppTheme.pagePadding,
+                24,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final filter in HistoryFilter.values)
-                          ChoiceChip(
-                            key: Key('history.filter.${filter.name}'),
-                            label: Text(filter.label),
-                            selected: filter == _filter,
-                            onSelected: (_) =>
-                                setState(() => _filter = filter),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    if (state?.error != null) ...[
-                      _LoadError(
-                        error: state!.error!,
-                        onRetry: () => _load(force: true),
-                      ),
-                      const SizedBox(height: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final filter in HistoryFilter.values)
+                        ChoiceChip(
+                          key: Key('history.filter.${filter.name}'),
+                          label: Text(filter.label),
+                          selected: filter == _filter,
+                          onSelected: (_) =>
+                              setState(() => _filter = filter),
+                        ),
                     ],
-                    // Only while a download runs: the tab sits offstage in
-                    // an IndexedStack, where a spinner would keep animating.
-                    if (summary == null && (state?.loading ?? false))
-                      const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (summary != null && payments.isEmpty)
-                      _EmptyHistory(
-                        filter: _filter,
-                        today: _daysBack == 0,
-                      )
-                    else if (payments.isNotEmpty)
-                      _PaymentList(payments: payments, now: widget.now()),
-                    if (submission != null) ...[
-                      const SizedBox(height: 12),
-                      _SubmissionCard(submission: submission),
-                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  if (submission != null) ...[
+                    _SubmissionCard(submission: submission),
+                    const SizedBox(height: 8),
                   ],
-                ),
+                  if (state?.error != null) ...[
+                    _LoadError(
+                      error: state!.error!,
+                      onRetry: () => _load(force: true),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  // Only while a download runs: the tab sits offstage in
+                  // an IndexedStack, where a spinner would keep animating.
+                  if (summary == null && (state?.loading ?? false))
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (summary != null && payments.isEmpty)
+                    _EmptyHistory(
+                      filter: _filter,
+                      today: _daysBack == 0,
+                    )
+                  else if (payments.isNotEmpty)
+                    _PaymentList(payments: payments, now: widget.now()),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

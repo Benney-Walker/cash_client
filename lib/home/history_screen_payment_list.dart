@@ -8,22 +8,18 @@ class _PaymentList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < payments.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 60),
-            PaymentRow(
-              key: Key('history.payment.$i'),
-              payment: RecentPayment.fromServer(payments[i]),
-              now: now,
-              showFailureReason: true,
-            ),
-          ],
+    return Column(
+      children: [
+        for (var i = 0; i < payments.length; i++) ...[
+          PaymentRow(
+            key: Key('history.payment.$i'),
+            payment: RecentPayment.fromServer(payments[i]),
+            now: now,
+            showFailureReason: true,
+          ),
+          const Divider(height: 1),
         ],
-      ),
+      ],
     );
   }
 }

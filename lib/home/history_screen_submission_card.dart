@@ -1,7 +1,7 @@
 part of 'history_screen.dart';
 
-/// The day's submission: waiting with the cash to hand in, or approved
-/// with the cash counted.
+/// The day's submission on a grey card: when it was submitted, a chip
+/// saying approved or waiting, and the cash counted or to hand in.
 class _SubmissionCard extends StatelessWidget {
   const _SubmissionCard({required this.submission});
 
@@ -12,6 +12,7 @@ class _SubmissionCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final status = AppStatusColors.of(context);
+    final brand = AppBrand.of(context);
     final approved = submission.status == SubmissionStatus.approved;
     final submittedAt = submission.submittedAt;
     final approvedAt = submission.approvedAt;
@@ -27,8 +28,8 @@ class _SubmissionCard extends StatelessWidget {
         : (
             Icons.schedule,
             'Waiting for approval',
-            status.warning,
-            status.warningContainer,
+            brand.onNote,
+            brand.note,
           );
     final cash = approved
         ? 'Counted ${(submission.countedAmount ?? submission.expectedAmount).format()}'
@@ -37,65 +38,57 @@ class _SubmissionCard extends StatelessWidget {
         ? ''
         : ' · ${submission.failedCount} failed';
 
-    return Card(
+    return QuietCard(
       key: const Key('history.submission'),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.send_outlined, color: scheme.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    submittedAt == null
-                        ? 'Submitted'
-                        : 'Submitted ${clockTime(submittedAt)}',
-                    style: textTheme.bodyLarge,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  submittedAt == null
+                      ? 'Submitted'
+                      : 'Submitted ${clockTime(submittedAt)}',
+                  style: textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(height: 4),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(icon, size: 14, color: fg),
-                          const SizedBox(width: 4),
-                          Text(
-                            state,
-                            style: textTheme.labelMedium?.copyWith(
-                              color: fg,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '$cash · ${paymentCountLabel(submission.paymentCount)}'
-                    '$failed',
-                    style: textTheme.bodyMedium
-                        ?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                ],
+                ),
               ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 13, color: fg),
+                      const SizedBox(width: 4),
+                      Text(
+                        state,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '$cash · ${paymentCountLabel(submission.paymentCount)}$failed',
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

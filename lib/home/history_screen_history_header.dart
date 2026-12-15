@@ -1,7 +1,7 @@
 part of 'history_screen.dart';
 
-/// The wash with the title and, on a glass strip, the day switcher and the
-/// day's count and total.
+/// The header band (design A, owner 2026-12-14): the title, then round
+/// previous/next buttons around the day, its total and its count.
 class _HistoryHeader extends StatelessWidget {
   const _HistoryHeader({
     required this.dayLabel,
@@ -11,6 +11,9 @@ class _HistoryHeader extends StatelessWidget {
     required this.onNext,
   });
 
+  static const _disabledAlpha = 0.35;
+  static const _buttonSize = 44.0;
+
   final String dayLabel;
   final String countLabel;
   final Cedis? total;
@@ -19,12 +22,23 @@ class _HistoryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
+    final brand = AppBrand.of(context);
     final textTheme = Theme.of(context).textTheme;
-    // Everything on the glass uses panelText; see GlassCard.
-    final onGlass = textTheme.bodyMedium?.copyWith(color: gradients.panelText);
+    final subtle = textTheme.bodyMedium?.copyWith(
+      color: brand.onHeaderSubtle,
+      fontSize: 13,
+    );
+    final amount = total;
+    final roundButton = IconButton.styleFrom(
+      backgroundColor: brand.mark,
+      foregroundColor: brand.onMark,
+      disabledBackgroundColor: brand.mark.withValues(alpha: _disabledAlpha),
+      disabledForegroundColor: brand.onMark.withValues(alpha: _disabledAlpha),
+      fixedSize: const Size.square(_buttonSize),
+    );
 
-    return WashHeader(
+    return BrandHeader(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -33,69 +47,72 @@ class _HistoryHeader extends StatelessWidget {
             child: Text(
               'History',
               style: textTheme.titleLarge?.copyWith(
-                color: gradients.panelText,
-                fontWeight: FontWeight.w600,
+                color: brand.onHeader,
+                fontWeight: FontWeight.w800,
+                fontSize: 22,
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          GlassCard(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-            radius: 14,
-            child: Column(
-              children: [
-                Row(
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              IconButton(
+                key: const Key('history.previousDay'),
+                tooltip: 'Previous day',
+                onPressed: onPrevious,
+                style: roundButton,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: Column(
                   children: [
-                    IconButton(
-                      key: const Key('history.previousDay'),
-                      tooltip: 'Previous day',
-                      onPressed: onPrevious,
-                      color: gradients.panelText,
-                      disabledColor: gradients.panelText.withValues(alpha: 0.35),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Expanded(
-                      child: Text(
-                        dayLabel,
-                        key: const Key('history.day'),
-                        textAlign: TextAlign.center,
-                        style: onGlass?.copyWith(fontWeight: FontWeight.w600),
+                    Text(
+                      dayLabel,
+                      key: const Key('history.day'),
+                      textAlign: TextAlign.center,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: brand.onHeader,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
                       ),
                     ),
-                    IconButton(
-                      key: const Key('history.nextDay'),
-                      tooltip: 'Next day',
-                      onPressed: onNext,
-                      color: gradients.panelText,
-                      disabledColor: gradients.panelText.withValues(alpha: 0.35),
-                      icon: const Icon(Icons.chevron_right),
+                    const SizedBox(height: 2),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (amount != null) ...[
+                          Text(
+                            amount.format(),
+                            key: const Key('history.total'),
+                            style: subtle?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          Text(' · ', style: subtle),
+                        ],
+                        Flexible(
+                          child: Text(
+                            countLabel,
+                            key: const Key('history.count'),
+                            overflow: TextOverflow.ellipsis,
+                            style: subtle,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          countLabel,
-                          key: const Key('history.count'),
-                          style: onGlass,
-                        ),
-                      ),
-                      Text(
-                        total?.format() ?? '',
-                        key: const Key('history.total'),
-                        style: onGlass?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+              IconButton(
+                key: const Key('history.nextDay'),
+                tooltip: 'Next day',
+                onPressed: onNext,
+                style: roundButton,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
           ),
         ],
       ),
