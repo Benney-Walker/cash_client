@@ -14,9 +14,13 @@ class _SavedFooter extends StatelessWidget {
         .bodySmall
         ?.copyWith(color: scheme.onSurfaceVariant);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.pagePadding,
+        16,
+        AppTheme.pagePadding,
+        24,
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (empty) ...[
             Text('No member matches that search.',
@@ -26,6 +30,7 @@ class _SavedFooter extends StatelessWidget {
           Text(
             'List saved for offline · updated ${describeSavedAt(savedAt)}',
             key: const Key('picker.savedAt'),
+            textAlign: TextAlign.center,
             style: style,
           ),
         ],

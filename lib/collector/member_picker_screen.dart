@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_status_colors.dart';
+import '../common/initials_avatar.dart';
+import '../common/screen_header.dart';
+import '../theme/app_brand.dart';
+import '../theme/app_theme.dart';
 import 'collector_api.dart';
 import 'collector_models.dart';
 import 'member_cache.dart';
@@ -10,8 +13,11 @@ part 'member_picker_screen_state.dart';
 part 'member_picker_screen_saved_footer.dart';
 part 'member_picker_screen_stale_banner.dart';
 part 'member_picker_screen_message.dart';
+part 'member_picker_screen_member_row.dart';
+part 'member_picker_screen_account_chip.dart';
 
-/// Step 1 of recording a payment (design P1): choose the member.
+/// Step 1 of recording a payment (design P1): choose the member. Laid out
+/// as design B "search in the header" (owner 2026-12-14).
 ///
 /// Shows the list saved on the phone straight away and downloads a fresh
 /// one in the background. Without a connection the saved list still works.

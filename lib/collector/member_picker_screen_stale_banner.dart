@@ -9,21 +9,24 @@ class _StaleBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final status = AppStatusColors.of(context);
+    final brand = AppBrand.of(context);
     return Container(
       key: const Key('picker.stale'),
       width: double.infinity,
-      color: status.warningContainer,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      color: brand.note,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.pagePadding,
+        vertical: 10,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.cloud_off_outlined, size: 18, color: status.warning),
+          Icon(Icons.cloud_off_outlined, size: 18, color: brand.onNote),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               '$message Showing the list saved ${describeSavedAt(savedAt)}.',
-              style: TextStyle(color: status.warning),
+              style: TextStyle(color: brand.onNote),
             ),
           ),
         ],

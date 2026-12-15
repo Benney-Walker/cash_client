@@ -36,14 +36,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the downloaded branch list with account types',
+  testWidgets('shows the downloaded branch list with an account chip each',
       (tester) async {
     await pumpPicker(tester, backend: FakeCollectorBackend.working());
 
     expect(find.text('Ama Owusu'), findsOneWidget);
-    expect(find.text('Savings · Shares'), findsOneWidget);
+    expect(find.text('Savings 1002345678'), findsOneWidget);
+    expect(find.text('Shares 3002345678'), findsOneWidget);
     expect(find.text('Yaw Boateng'), findsOneWidget);
-    expect(find.text('Savings'), findsOneWidget);
+    expect(find.text('Savings 1002349911'), findsOneWidget);
     expect(find.byKey(const Key('picker.savedAt')), findsOneWidget);
   });
 
@@ -106,7 +107,7 @@ void main() {
     expect(find.text('Ama Owusu'), findsOneWidget);
   });
 
-  testWidgets('members with the same name show their account numbers',
+  testWidgets('members with the same name are told apart by their accounts',
       (tester) async {
     const otherAma = CollectorMember(
       name: 'Ama Owusu',
@@ -119,7 +120,8 @@ void main() {
       backend: FakeCollectorBackend.working(members: const [amaOwusu, otherAma]),
     );
 
-    expect(find.text('Savings 1002345678 · Shares 3002345678'), findsOneWidget);
+    expect(find.text('Savings 1002345678'), findsOneWidget);
+    expect(find.text('Shares 3002345678'), findsOneWidget);
     expect(find.text('Savings 1009999999'), findsOneWidget);
   });
 

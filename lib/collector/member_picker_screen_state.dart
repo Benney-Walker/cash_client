@@ -60,20 +60,32 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
   Widget build(BuildContext context) {
     final list = _list;
 
+    final scheme = Theme.of(context).colorScheme;
+    final noEdge = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+      borderSide: BorderSide.none,
+    );
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose member')),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: TextField(
+          ScreenHeader(
+            title: 'Choose member',
+            below: TextField(
               key: const Key('picker.search'),
               controller: _search,
               onChanged: (_) => setState(() {}),
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
+              style: TextStyle(color: scheme.onSurface),
+              decoration: InputDecoration(
                 hintText: 'Name or account number',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search),
+                border: noEdge,
+                enabledBorder: noEdge,
+                focusedBorder: noEdge.copyWith(
+                  borderSide: BorderSide(color: scheme.primary, width: 2),
+                ),
               ),
             ),
           ),
@@ -113,46 +125,30 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
     }
 
     final matches = searchMembers(list.members, _search.text);
-    // Two members can share a name; only then show account numbers, so the
-    // collector can tell them apart.
-    final nameCounts = <String, int>{};
-    for (final m in list.members) {
-      nameCounts.update(m.name.toLowerCase(), (n) => n + 1, ifAbsent: () => 1);
-    }
 
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView.separated(
         key: const Key('picker.list'),
         physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 6),
         itemCount: matches.length + 1,
-        separatorBuilder: (_, _) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppTheme.pagePadding),
+          child: Divider(height: 1),
+        ),
         itemBuilder: (context, index) {
           if (index == matches.length) {
             return _SavedFooter(savedAt: list.savedAt, empty: matches.isEmpty);
           }
           final member = matches[index];
-          final duplicate = (nameCounts[member.name.toLowerCase()] ?? 0) > 1;
-          return ListTile(
+          return _MemberRow(
             key: Key('picker.member.$index'),
-            minVerticalPadding: 12,
-            title: Text(member.name),
-            subtitle: Text(_accountsLine(member, showNumbers: duplicate)),
-            trailing: const Icon(Icons.chevron_right),
+            member: member,
             onTap: () => widget.onMemberChosen(context, member),
           );
         },
       ),
     );
-  }
-
-  static String _accountsLine(CollectorMember member, {required bool showNumbers}) {
-    return member.paymentTypes.map((type) {
-      final label = type.label;
-      if (!showNumbers) {
-        return label;
-      }
-      return '$label ${member.accountFor(type)!.accountNumber}';
-    }).join(' · ');
   }
 }
