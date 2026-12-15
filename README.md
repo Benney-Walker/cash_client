@@ -243,6 +243,8 @@ Code lives in `lib/theme/`:
 
 Shared pieces built on them, in `lib/common/`: `BrandHeader` (the header band, under the status bar), `ScreenHeader` (back, title, subtitle and anything below them in the band), `PrimaryButton` (the main button: black in light mode, yellow in dark mode), `QuietCard` (flat grey panel), `AppMark` ("CC" tile), `InfoNote` (soft yellow or red note with an icon), `InitialsAvatar` and `MemberHeaderLine`. No gradients, glass or decorative shadows. The chosen designs and every colour are in the project doc "Mobile Redesign — Screen Choices" and on the design canvas it links.
 
+App icon: a yellow map pin with the cedi sign, standing on a small ring, on black (chosen 15 Dec 2026). It is an adaptive icon with a themed (monochrome) layer for Android 13+, plus round PNGs for older launchers. The splash screen shows it in the middle of the page colour. The source artwork, the 512 px store icon and how to regenerate everything are in `assets/icon/README.md`.
+
 Font: Inter, bundled in `assets/fonts/inter/` (licence in `OFL.txt` there), so the app matches the desktop app on every phone.
 
 Surface roles, used the same way in both modes:
