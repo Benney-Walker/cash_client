@@ -53,88 +53,106 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final gradients = AppGradients.of(context);
-    final textTheme = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final brand = AppBrand.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final creditUnion = widget.appInfo.creditUnionName;
 
-    // The wash runs under the status bar, so its icons follow the wash:
-    // dark icons on the pale light-mode wash, light icons on the dark one.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: GradientWash(
-          child: SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                SliverFillRemaining(
-                  hasScrollBody: false,
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                BrandHeader(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 24),
-                      const ShieldIllustration(),
-                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const AppMark(),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Cash Client',
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: brand.onHeader,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 18,
+                                ),
+                              ),
+                              Text(
+                                'Daily collections',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: brand.onHeaderSubtle,
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 26),
                       Text(
-                        'Cash Client',
-                        style: textTheme.titleLarge?.copyWith(
-                          color: gradients.panelText,
-                          fontWeight: FontWeight.w700,
+                        'Sign in',
+                        style: textTheme.headlineMedium?.copyWith(
+                          color: brand.onHeader,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 30,
                         ),
                       ),
-                      Text(
+                      if (creditUnion.isNotEmpty) ...[
+                        const SizedBox(height: 8),
                         // The credit union from the signed config.
-                        widget.appInfo.creditUnionName.isEmpty
-                            ? 'Daily collections'
-                            : widget.appInfo.creditUnionName,
-                        key: const Key('login.creditUnion'),
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: gradients.panelTextSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Center(
-                        child: ConstrainedBox(
-                          // Keeps the card a comfortable width on tablets.
-                          constraints: const BoxConstraints(maxWidth: 440),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: GlassCard(child: _buildForm(context)),
+                        Text(
+                          creditUnion,
+                          key: const Key('login.creditUnion'),
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: brand.onHeader,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
                           ),
                         ),
-                      ),
-                      const Spacer(),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            'Version ${widget.appInfo.versionLabel} · '
-                            'Powered by Bynex Labs',
-                            key: const Key('login.version'),
-                            style: textTheme.bodySmall?.copyWith(
-                              color: gradients.panelTextSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
+                      ],
                     ],
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      // Keeps the form a comfortable width on tablets.
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+                        child: _buildForm(context),
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildForm(BuildContext context) {
     final theme = Theme.of(context);
-    final gradients = AppGradients.of(context);
+    final scheme = theme.colorScheme;
     final textTheme = theme.textTheme;
-    final errorStyle = TextStyle(
-      color: LoginScreen.fieldErrorColor(theme),
+    final labelStyle = textTheme.labelLarge?.copyWith(
+      color: scheme.onSurface,
+      fontWeight: FontWeight.w600,
+    );
+    final secondary = textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+      fontWeight: FontWeight.w500,
     );
 
     return AutofillGroup(
@@ -144,32 +162,18 @@ class _LoginScreenState extends State<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Sign in',
-              style: textTheme.headlineSmall?.copyWith(
-                color: gradients.panelText,
-                fontWeight: FontWeight.w600,
+              'Use the staff ID and password the office gave you.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 4),
-            // The card uses the main panel text colour for everything: the
-            // lighter secondary tone is below 4.5:1 on dark-mode glass.
-            Text(
-              'Use the staff ID and password the office gave you.',
-              style: textTheme.bodyMedium?.copyWith(color: gradients.panelText),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
+            Text('Staff ID', style: labelStyle),
+            const SizedBox(height: 6),
             TextFormField(
               key: const Key('login.staffId'),
               controller: _staffIdController,
               enabled: !_submitting,
-              // The label stays inside the field instead of floating up onto
-              // the glass, where its colours would be too faint to read.
-              decoration: InputDecoration(
-                labelText: 'Staff ID',
-                floatingLabelBehavior: FloatingLabelBehavior.never,
-                prefixIcon: const Icon(Icons.badge_outlined),
-                errorStyle: errorStyle,
-              ),
               textInputAction: TextInputAction.next,
               autocorrect: false,
               enableSuggestions: false,
@@ -178,26 +182,31 @@ class _LoginScreenState extends State<LoginScreen> {
                   ? 'Enter your staff ID'
                   : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
+            Text('Password', style: labelStyle),
+            const SizedBox(height: 6),
             TextFormField(
               key: const Key('login.password'),
               controller: _passwordController,
               enabled: !_submitting,
               obscureText: _obscurePassword,
               decoration: InputDecoration(
-                labelText: 'Password',
-                floatingLabelBehavior: FloatingLabelBehavior.never,
-                prefixIcon: const Icon(Icons.lock_outline),
-                errorStyle: errorStyle,
-                suffixIcon: IconButton(
-                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      textStyle: textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                    child: Text(
+                      _obscurePassword ? 'Show' : 'Hide',
+                      semanticsLabel:
+                          _obscurePassword ? 'Show password' : 'Hide password',
+                    ),
                   ),
-                  onPressed: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
               textInputAction: TextInputAction.done,
@@ -219,32 +228,43 @@ class _LoginScreenState extends State<LoginScreen> {
                     'again tomorrow.',
               ),
             ],
+            const Spacer(),
             const SizedBox(height: 20),
-            GradientButton(
+            PrimaryButton(
               key: const Key('login.submit'),
               // Stays enabled while signing in so the spinner sits on the
-              // full-strength gradient; _submit ignores repeat taps instead.
+              // full colour; _submit ignores repeat taps instead.
               onPressed: _submit,
               child: _submitting
                   ? SizedBox.square(
                       dimension: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: gradients.onButton,
+                        color: scheme.onPrimary,
                         semanticsLabel: 'Signing in',
                       ),
                     )
                   : const Text('Sign in'),
             ),
-            const SizedBox(height: 16),
-            const Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                GlassLabel(icon: Icons.groups_outlined, label: 'Collectors only'),
-                GlassLabel(icon: Icons.lock_outline, label: 'Protected'),
+                Icon(Icons.lock_outline, size: 14, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Text('Collectors only', style: secondary),
+                Text(' · ', style: secondary),
+                Text('Protected', style: secondary),
               ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Version ${widget.appInfo.versionLabel} · Powered by Bynex Labs',
+              key: const Key('login.version'),
+              textAlign: TextAlign.center,
+              style: textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
