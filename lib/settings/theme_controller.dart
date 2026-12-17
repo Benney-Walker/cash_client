@@ -31,7 +31,9 @@ class ThemeController extends ChangeNotifier {
 
   /// Applies [mode] straight away and saves it.
   Future<void> setMode(ThemeMode mode) async {
-    if (mode == _mode) return;
+    if (mode == _mode) {
+      return;
+    }
     _mode = mode;
     notifyListeners();
     try {

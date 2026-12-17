@@ -42,13 +42,14 @@ void main() {
       await pumpForm(tester, amaOwusu);
 
       expect(find.text('Ama Owusu'), findsOneWidget);
-      expect(find.text('Savings deposit · account 1002345678'), findsOneWidget);
+      expect(find.text('Savings deposit'), findsOneWidget);
+      expect(find.text('Account 1002345678'), findsOneWidget);
     });
 
     testWidgets('switching to shares uses the shares account', (tester) async {
       await pumpForm(tester, amaOwusu);
 
-      await tester.tap(find.text('Shares'));
+      await tester.tap(find.text('Share purchase'));
       await tester.pump();
       await tester.enterText(find.byKey(const Key('record.amount')), '20');
       await tapKey(tester, 'record.continue');
@@ -62,8 +63,8 @@ void main() {
         (tester) async {
       await pumpForm(tester, yawBoateng);
 
-      expect(find.text('Shares'), findsNothing);
-      expect(find.text('Savings'), findsOneWidget);
+      expect(find.text('Share purchase'), findsNothing);
+      expect(find.text('Savings deposit'), findsOneWidget);
     });
 
     testWidgets('the amount is required and must be more than zero',
@@ -309,7 +310,7 @@ void main() {
       expect(find.byKey(const Key('record.note')), findsNothing);
       expect(find.byKey(const Key('correct.timeLeft')), findsOneWidget);
 
-      await tester.tap(find.text('Shares'));
+      await tester.tap(find.text('Share purchase'));
       await tester.pump();
       await tester.enterText(find.byKey(const Key('record.amount')), '60');
       await tapKey(tester, 'record.continue');

@@ -1,40 +1,41 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_gradients.dart';
+import '../theme/app_brand.dart';
 import 'names.dart';
 
-/// The collector's initials on a rounded tile, like the desktop app's "CC"
-/// brand mark.
-///
-/// It sits on the button gradient with the button's text colour (white in
-/// light mode, dark indigo in dark mode), a pairing the contrast tests
-/// already cover. White letters on the dark-mode gradient would be too
-/// faint.
+/// A person's initials in a circle. In a header it uses the mark colours
+/// (black on yellow, yellow on black); in a list, the quiet grey.
 class InitialsAvatar extends StatelessWidget {
-  const InitialsAvatar({super.key, required this.name, this.size = 48});
+  const InitialsAvatar({
+    super.key,
+    required this.name,
+    this.size = 40,
+    this.onHeader = false,
+  });
 
   final String name;
   final double size;
+  final bool onHeader;
 
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
-
+    final brand = AppBrand.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          gradient: gradients.button,
-          borderRadius: BorderRadius.circular(size * 0.3),
+          color: onHeader ? brand.mark : scheme.surfaceContainerHigh,
+          shape: BoxShape.circle,
         ),
         child: Text(
           initials(name),
           style: TextStyle(
-            color: gradients.onButton,
-            fontWeight: FontWeight.w700,
-            fontSize: size * 0.36,
+            color: onHeader ? brand.onMark : scheme.onSurface,
+            fontWeight: onHeader ? FontWeight.w800 : FontWeight.w600,
+            fontSize: size * 0.35,
           ),
         ),
       ),

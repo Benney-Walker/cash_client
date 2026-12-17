@@ -12,6 +12,14 @@ import '../outbox/outbox_store.dart';
 import '../storage/app_database.dart';
 import '../sync/payment_sync.dart';
 
+part 'today_view.dart';
+part 'today_problem.dart';
+part 'recent_state.dart';
+part 'recent_payment.dart';
+part 'saved_day_summary.dart';
+part 'day_summary_store.dart';
+part 'sqlite_day_summary_store.dart';
+
 /// Home's live figures (Step 1, design T1, owner decisions 2026-11-24):
 /// today's total, savings and shares, the number of payments, and the 5
 /// latest payments.
@@ -63,12 +71,16 @@ class TodayController extends ChangeNotifier {
 
   Future<void> _refresh() async {
     final staffId = _staffId();
-    if (staffId == null) return;
+    if (staffId == null) {
+      return;
+    }
     _refreshing = true;
     notifyListeners();
     try {
       final summary = await _api.fetchDaySummary();
-      if (_staffId() != staffId) return;
+      if (_staffId() != staffId) {
+        return;
+      }
       _saved = SavedDaySummary(
         staffId: staffId,
         fetchedAt: _now().toUtc(),
@@ -180,218 +192,5 @@ class TodayController extends ChangeNotifier {
   void dispose() {
     _outbox.removeListener(notifyListeners);
     super.dispose();
-  }
-}
-
-/// Home's figures at one moment.
-@immutable
-class TodayView {
-  const TodayView({
-    required this.savings,
-    required this.shares,
-    required this.count,
-    required this.onPhone,
-    required this.hasServerFigures,
-    required this.updatedAt,
-    required this.problem,
-    required this.recent,
-  });
-
-  static const empty = TodayView(
-    savings: Cedis.zero,
-    shares: Cedis.zero,
-    count: 0,
-    onPhone: 0,
-    hasServerFigures: false,
-    updatedAt: null,
-    problem: TodayProblem.none,
-    recent: [],
-  );
-
-  final Cedis savings;
-  final Cedis shares;
-  Cedis get total => Cedis.pesewas(savings.pesewas + shares.pesewas);
-
-  /// Payments today, failed ones included, as the server counts them.
-  final int count;
-
-  /// Of [count], how many are still on the phone (refused ones aren't
-  /// counted).
-  final int onPhone;
-
-  /// False when the server's summary for today hasn't been seen (offline
-  /// since the day began): the figures are the phone's only.
-  final bool hasServerFigures;
-
-  /// When the server's figures were downloaded.
-  final DateTime? updatedAt;
-
-  /// Why the last attempt to download them failed, if it did.
-  final TodayProblem problem;
-
-  /// Newest first, at most [TodayController.recentCount].
-  final List<RecentPayment> recent;
-}
-
-/// Why the server's figures couldn't be downloaded last time.
-enum TodayProblem {
-  none,
-
-  /// No connection (or a timeout).
-  offline,
-
-  /// The server answered with an error.
-  failed,
-}
-
-/// Where a payment in home's list stands.
-enum RecentState {
-  /// On the phone: held for its 5 minutes, or waiting for a connection.
-  onPhone,
-
-  /// On the phone, refused by the server.
-  refused,
-
-  completed,
-  failed,
-
-  /// A status from the server the app doesn't know (or PENDING).
-  other,
-}
-
-/// One row of home's recent list.
-@immutable
-class RecentPayment {
-  const RecentPayment({
-    required this.idempotencyKey,
-    required this.memberName,
-    required this.type,
-    required this.accountNumber,
-    required this.amount,
-    required this.createdAt,
-    required this.state,
-    this.failureReason,
-    this.phonePayment,
-  });
-
-  factory RecentPayment.onPhone(OutboxPayment payment) => RecentPayment(
-        idempotencyKey: payment.idempotencyKey,
-        memberName: payment.memberName,
-        type: payment.type,
-        accountNumber: payment.accountNumber,
-        amount: payment.amount,
-        createdAt: payment.createdAt,
-        state: payment.isRefused ? RecentState.refused : RecentState.onPhone,
-        phonePayment: payment,
-      );
-
-  factory RecentPayment.fromServer(CollectorPayment payment) => RecentPayment(
-        idempotencyKey: payment.idempotencyKey,
-        memberName: payment.memberName,
-        type: payment.type,
-        accountNumber: payment.accountNumber,
-        amount: payment.amount,
-        // Every payment the server lists has its phone time; the receipt
-        // time is a stand-in only for a malformed record.
-        createdAt: payment.createdAt ??
-            payment.receivedAt ??
-            DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-        state: switch (payment.status) {
-          PaymentStatus.completed => RecentState.completed,
-          PaymentStatus.failed => RecentState.failed,
-          _ => RecentState.other,
-        },
-        failureReason: payment.failureReason,
-      );
-
-  final String idempotencyKey;
-  final String memberName;
-  final PaymentType type;
-  final String accountNumber;
-  final Cedis amount;
-  final DateTime createdAt;
-  final RecentState state;
-
-  /// Why the server couldn't apply it, for a failed payment.
-  final String? failureReason;
-
-  /// The phone's copy, for a payment still on the phone (its countdown).
-  final OutboxPayment? phonePayment;
-}
-
-/// Today's summary as last downloaded, kept for offline.
-@immutable
-class SavedDaySummary {
-  const SavedDaySummary({
-    required this.staffId,
-    required this.fetchedAt,
-    required this.summary,
-  });
-
-  final String staffId;
-  final DateTime fetchedAt;
-  final CollectorDaySummary summary;
-}
-
-abstract interface class DaySummaryStore {
-  Future<SavedDaySummary?> read();
-  Future<void> save(SavedDaySummary saved);
-  Future<void> clear();
-}
-
-/// [DaySummaryStore] as a row in the database's `sync_meta` table.
-class SqliteDaySummaryStore implements DaySummaryStore {
-  SqliteDaySummaryStore(this._db);
-
-  final AppDatabase _db;
-
-  static const _key = 'day_summary';
-
-  @override
-  Future<SavedDaySummary?> read() async {
-    final db = await _db.database;
-    final rows =
-        await db.query('sync_meta', where: 'key = ?', whereArgs: [_key]);
-    if (rows.isEmpty) return null;
-    try {
-      final json = jsonDecode(rows.first['value'] as String);
-      if (json is! Map<String, dynamic>) return null;
-      final staffId = json['staffId'];
-      final fetchedAt = parseServerTime(json['fetchedAt']);
-      final summary = CollectorDaySummary.fromJson(json['summary']);
-      if (staffId is! String || fetchedAt == null || summary == null) {
-        return null;
-      }
-      return SavedDaySummary(
-        staffId: staffId,
-        fetchedAt: fetchedAt,
-        summary: summary,
-      );
-    } on FormatException {
-      return null;
-    }
-  }
-
-  @override
-  Future<void> save(SavedDaySummary saved) async {
-    final db = await _db.database;
-    await db.insert(
-      'sync_meta',
-      {
-        'key': _key,
-        'value': jsonEncode({
-          'staffId': saved.staffId,
-          'fetchedAt': saved.fetchedAt.toUtc().toIso8601String(),
-          'summary': saved.summary.toJson(),
-        }),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  @override
-  Future<void> clear() async {
-    final db = await _db.database;
-    await db.delete('sync_meta', where: 'key = ?', whereArgs: [_key]);
   }
 }

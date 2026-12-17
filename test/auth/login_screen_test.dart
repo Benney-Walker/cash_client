@@ -1,7 +1,7 @@
 import 'package:cash_client/auth/auth_api.dart';
 import 'package:cash_client/auth/login_screen.dart';
 import 'package:cash_client/auth/session_manager.dart';
-import 'package:cash_client/common/gradient_button.dart';
+import 'package:cash_client/common/primary_button.dart';
 import 'package:cash_client/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,7 +127,7 @@ void main() {
     expect(find.byKey(const Key('login.notice')), findsNothing);
   });
 
-  testWidgets('shows the app version and the glass labels', (tester) async {
+  testWidgets('shows the app version and the trust line', (tester) async {
     await pumpLogin(tester, fakeAuthApi(200, loginBody()));
 
     expect(find.text('Version 1.0.0 (build 1) · Powered by Bynex Labs'),
@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Protected'), findsOneWidget);
   });
 
-  testWidgets('the sign-in button is the gradient primary button',
+  testWidgets('the sign-in button is the primary button',
       (tester) async {
     await pumpLogin(tester, fakeAuthApi(200, loginBody()));
 
@@ -148,7 +148,7 @@ void main() {
       findsOneWidget,
     );
     expect(tester.widget(find.byKey(const Key('login.submit'))),
-        isA<GradientButton>());
+        isA<PrimaryButton>());
   });
 
   testWidgets('fits a 360dp phone without overflow, in both themes',
@@ -172,5 +172,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets("shows the credit union's name from its config",
+      (tester) async {
+    final sessions = SessionManager(
+      deviceIds: const FakeDeviceId(),
+      api: fakeAuthApi(200, loginBody()),
+      store: MemorySessionStore(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LoginScreen(
+          sessions: sessions,
+          appInfo: testAppInfo.forCreditUnion(
+            name: 'Tarkwa Credit Union',
+            backendBaseUrl: testBaseUrl,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Tarkwa Credit Union'), findsOneWidget);
+    // The tagline stays under the app name; the credit union is under
+    // "Sign in".
+    expect(find.text('Daily collections'), findsOneWidget);
   });
 }
