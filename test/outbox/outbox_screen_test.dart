@@ -47,12 +47,25 @@ void main() {
     ]);
     await pumpOutbox(tester, store);
 
-    expect(find.text('Refused (1) · report to your admin'), findsOneWidget);
+    expect(find.text('Refused · report to your admin'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('outbox.refusedCount')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.text("This member's first deposit must be made at the office"),
       findsOneWidget,
     );
-    expect(find.text('On this phone (1)'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('outbox.waitingCount')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
     // Recorded 2 minutes ago: 3 minutes left to correct.
     expect(find.text('Can correct · 3:00'), findsOneWidget);
     expect(

@@ -21,9 +21,13 @@ class Cedis implements Comparable<Cedis> {
   /// Returns null for anything else, including more than 2 decimal places.
   static Cedis? tryParse(String text) {
     final match = RegExp(r'^(\d+)(?:\.(\d{0,2}))?$').firstMatch(text.trim());
-    if (match == null) return null;
+    if (match == null) {
+      return null;
+    }
     final whole = match.group(1)!;
-    if (whole.length > 9) return null;
+    if (whole.length > 9) {
+      return null;
+    }
     final fraction = (match.group(2) ?? '').padRight(2, '0');
     return Cedis.pesewas(int.parse(whole) * 100 + int.parse(fraction));
   }
@@ -32,11 +36,15 @@ class Cedis implements Comparable<Cedis> {
   /// doubles, so this rounds to the nearest pesewa; it's for showing
   /// amounts, never for sending them back.
   static Cedis? fromJson(Object? value) {
-    if (value is int) return Cedis.pesewas(value * 100);
+    if (value is int) {
+      return Cedis.pesewas(value * 100);
+    }
     if (value is double && value.isFinite) {
       return Cedis.pesewas((value * 100).round());
     }
-    if (value is String) return tryParse(value);
+    if (value is String) {
+      return tryParse(value);
+    }
     return null;
   }
 

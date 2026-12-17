@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../collector/payment_saved_screen.dart';
+import '../common/initials_avatar.dart';
 import '../common/names.dart';
 import '../theme/app_status_colors.dart';
 import 'today.dart';
+
+part 'server_status_chip.dart';
 
 /// "10:42", in the phone's time (Ghana is UTC).
 String clockTime(DateTime time) {
@@ -40,22 +43,10 @@ class PaymentRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(
           children: [
-            ExcludeSemantics(
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: scheme.primaryContainer,
-                child: Text(
-                  initials(payment.memberName),
-                  style: textTheme.labelMedium?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
+            InitialsAvatar(name: payment.memberName),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -65,7 +56,9 @@ class PaymentRow extends StatelessWidget {
                     displayName(payment.memberName),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyLarge,
+                    style: textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(
                     '${payment.type.label} · ${payment.accountNumber} · '
@@ -94,7 +87,7 @@ class PaymentRow extends StatelessWidget {
                 Text(
                   payment.amount.format(),
                   style: textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -104,62 +97,6 @@ class PaymentRow extends StatelessWidget {
                 else
                   ServerStatusChip(state: payment.state),
               ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Where a payment the server has stands: icon and word, never colour
-/// alone.
-class ServerStatusChip extends StatelessWidget {
-  const ServerStatusChip({required this.state});
-
-  final RecentState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final status = AppStatusColors.of(context);
-    final (IconData icon, String label, Color fg, Color bg) = switch (state) {
-      RecentState.completed => (
-          Icons.check_circle_outline,
-          'Completed',
-          status.success,
-          status.successContainer,
-        ),
-      RecentState.failed => (
-          Icons.cancel_outlined,
-          'Failed',
-          status.danger,
-          status.dangerContainer,
-        ),
-      _ => (
-          Icons.cloud_done_outlined,
-          'Received',
-          status.neutral,
-          status.neutralContainer,
-        ),
-    };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13, color: fg),
-            const SizedBox(width: 3),
-            Text(
-              label,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelSmall
-                  ?.copyWith(color: fg, fontWeight: FontWeight.w600),
             ),
           ],
         ),

@@ -1,5 +1,4 @@
-import 'package:cash_client/common/glass_card.dart';
-import 'package:cash_client/common/gradient_wash.dart';
+import 'package:cash_client/common/brand_header.dart';
 import 'package:cash_client/common/initials_avatar.dart';
 import 'package:cash_client/settings/settings_screen.dart';
 import 'package:cash_client/settings/theme_controller.dart';
@@ -96,14 +95,14 @@ void main() {
     expect(signOuts, 1);
   });
 
-  testWidgets('the profile sits on a glass card in the wash header, with '
-      'initials', (tester) async {
+  testWidgets('the profile and initials sit in the header band',
+      (tester) async {
     await pumpSettings(tester);
 
     for (final key in ['settings.staffName', 'settings.staffId']) {
       expect(
         find.descendant(
-          of: find.byType(GlassCard),
+          of: find.byType(BrandHeader),
           matching: find.byKey(Key(key)),
         ),
         findsOneWidget,
@@ -111,7 +110,7 @@ void main() {
     }
     expect(
       find.descendant(
-        of: find.byType(GradientWash),
+        of: find.byType(BrandHeader),
         matching: find.byType(InitialsAvatar),
       ),
       findsOneWidget,
@@ -154,5 +153,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('About names the credit union the phone is set up for',
+      (tester) async {
+    final theme = ThemeController(MemoryThemeModeStore());
+    await theme.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: SettingsScreen(
+          theme: theme,
+          staffId: 'STF001',
+          staffName: 'KOFI MENSAH',
+          appInfo: testAppInfo.forCreditUnion(
+            name: 'Tarkwa Credit Union',
+            backendBaseUrl: testBaseUrl,
+          ),
+          onSignOut: () {},
+        ),
+      ),
+    );
+
+    final row = find.byKey(const Key('settings.creditUnion'));
+    await tester.ensureVisible(row);
+    expect(tester.widget<Text>(row).data, 'Tarkwa Credit Union');
   });
 }

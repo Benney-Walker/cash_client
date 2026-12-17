@@ -3,7 +3,8 @@ import 'package:cash_client/auth/session_manager.dart';
 import 'package:cash_client/home/home_shell.dart';
 import 'package:cash_client/location/location_platform.dart';
 import 'package:cash_client/location/location_point.dart';
-import 'package:cash_client/main.dart';
+import 'package:cash_client/app/auth_gate.dart';
+import 'package:cash_client/app/cash_client_app.dart';
 import 'package:cash_client/settings/theme_controller.dart';
 import 'package:cash_client/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
@@ -52,10 +53,13 @@ void main() {
     await theme.load();
     await tester.pumpWidget(
       CashClientApp(
-        sessions: sessions,
         theme: theme,
-        appInfo: testAppInfo,
-        services: services,
+        home: AuthGate(
+          sessions: sessions,
+          theme: theme,
+          appInfo: testAppInfo,
+          services: services,
+        ),
       ),
     );
     await sessions.restore();

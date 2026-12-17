@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon background: the app's black (AppColors.black). -->
+    <color name="ic_launcher_background">#111111</color>
+    <!-- Splash screen backgrounds on Android 12+, matching the app's page colours. -->
+    <color name="splash_background_light">#FFFFFF</color>
+    <color name="splash_background_dark">#121212</color>
+</resources>

@@ -12,7 +12,9 @@ String displayName(String name) => name
 /// the surname out.
 String initials(String name) {
   final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-  if (parts.isEmpty) return '?';
+  if (parts.isEmpty) {
+    return '?';
+  }
   final first = parts.first[0];
   final last = parts.length > 1 ? parts.last[0] : '';
   return (first + last).toUpperCase();

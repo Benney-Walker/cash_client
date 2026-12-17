@@ -1,7 +1,7 @@
 import 'package:cash_client/collector/collector_models.dart';
-import 'package:cash_client/common/glass_card.dart';
-import 'package:cash_client/common/gradient_button.dart';
-import 'package:cash_client/common/gradient_wash.dart';
+import 'package:cash_client/common/brand_header.dart';
+import 'package:cash_client/common/primary_button.dart';
+import 'package:cash_client/common/quiet_card.dart';
 import 'package:cash_client/common/names.dart';
 import 'package:cash_client/common/money.dart';
 import 'package:cash_client/home/home_screen.dart';
@@ -152,32 +152,32 @@ void main() {
     }
   });
 
-  testWidgets("the greeting and today's total sit on the wash header, "
-      'with the total on a glass card', (tester) async {
+  testWidgets('the name sits in the header band and the total on the grey '
+      'card', (tester) async {
     await pumpHome(tester);
 
     expect(
       find.descendant(
-        of: find.byType(GradientWash),
+        of: find.byType(BrandHeader),
         matching: find.byKey(const Key('home.staffName')),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: find.byType(GlassCard),
+        of: find.byType(QuietCard),
         matching: find.byKey(const Key('home.todayTotal')),
       ),
       findsOneWidget,
     );
   });
 
-  testWidgets('Record deposit is the one gradient button', (tester) async {
+  testWidgets('Record deposit is the one main button', (tester) async {
     await pumpHome(tester);
 
-    expect(find.byType(GradientButton), findsOneWidget);
+    expect(find.byType(PrimaryButton), findsOneWidget);
     expect(tester.widget(find.byKey(const Key('home.recordDeposit'))),
-        isA<GradientButton>());
+        isA<PrimaryButton>());
   });
 
   group('outbox row', () {
@@ -201,12 +201,13 @@ void main() {
       expect(outboxTaps, 1);
     });
 
-    testWidgets('sits above Record deposit', (tester) async {
+    testWidgets('sits under the action tiles (design B)', (tester) async {
       await pumpHome(tester, outboxRefused: 1);
       expect(
         tester.getTopLeft(find.byKey(const Key('home.outbox'))).dy,
-        lessThan(
-            tester.getTopLeft(find.byKey(const Key('home.recordDeposit'))).dy),
+        greaterThan(tester
+            .getBottomLeft(find.byKey(const Key('home.recordDeposit')))
+            .dy),
       );
     });
   });
@@ -277,8 +278,20 @@ void main() {
       await pumpHome(tester, today: view());
 
       expect(find.text('GH₵ 1,240.50'), findsOneWidget);
-      expect(find.text('Savings GH₵ 980.50'), findsOneWidget);
-      expect(find.text('Shares GH₵ 260.00'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home.todaySavings')),
+          matching: find.text('GH₵ 980.50'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home.todayShares')),
+          matching: find.text('GH₵ 260.00'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('14 payments · 2 on this phone'), findsOneWidget);
       expect(find.byKey(const Key('home.todayUpdated')), findsNothing);
     });

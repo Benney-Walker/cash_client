@@ -28,7 +28,9 @@ class AuthenticatedClient extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final session = _sessions.session;
-    if (session == null) throw const ApiException(ApiFailure.unauthorized);
+    if (session == null) {
+      throw const ApiException(ApiFailure.unauthorized);
+    }
 
     // A streamed or multipart body can only be sent once, so those requests
     // can't be replayed. They still trigger a refresh on 401, so the next
@@ -36,12 +38,16 @@ class AuthenticatedClient extends http.BaseClient {
     if (request is! http.Request) {
       request.headers['Authorization'] = 'Bearer ${session.accessToken}';
       final response = await _inner.send(request);
-      if (response.statusCode == 401) await _tokenAfter401(session.accessToken);
+      if (response.statusCode == 401) {
+        await _tokenAfter401(session.accessToken);
+      }
       return response;
     }
 
     final response = await _inner.send(_copy(request, session.accessToken));
-    if (response.statusCode != 401) return response;
+    if (response.statusCode != 401) {
+      return response;
+    }
 
     // Free the connection; the first answer is about to be replaced.
     await response.stream.drain<void>();
