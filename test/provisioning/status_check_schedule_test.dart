@@ -83,6 +83,7 @@ void main() {
     await tester.pump(const Duration(minutes: 5));
     await tester.idle();
     expect(checks, startChecks + 1);
+    schedule.stop();
   });
 
   testWidgets('back in the foreground: checks, unless one just succeeded',
@@ -112,5 +113,6 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.idle();
     expect(checks, afterStart + 1);
+    schedule.stop();
   });
 }

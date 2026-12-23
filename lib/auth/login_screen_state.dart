@@ -123,15 +123,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      // Keeps the form a comfortable width on tablets.
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-                        child: _buildForm(context),
-                      ),
-                    ),
+                  child: Padding(
+                    padding: formBodyPadding(context, top: 28, bottom: 20),
+                    child: _buildForm(context),
                   ),
                 ),
               ],
@@ -247,8 +241,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   : const Text('Sign in'),
             ),
             const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Icon(Icons.lock_outline, size: 14, color: scheme.onSurfaceVariant),
                 const SizedBox(width: 6),

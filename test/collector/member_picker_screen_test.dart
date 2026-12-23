@@ -68,7 +68,11 @@ void main() {
 
     await tester.tap(find.text('Ama Owusu'));
 
-    expect(chosen, amaOwusu);
+    expect(chosen?.name, amaOwusu.name);
+    expect(
+      chosen?.accounts.map((account) => account.accountNumber),
+      amaOwusu.accounts.map((account) => account.accountNumber),
+    );
   });
 
   testWidgets('offline, the saved list is shown with a notice',

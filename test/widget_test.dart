@@ -415,6 +415,10 @@ void main() {
       );
 
       await tapKey(tester, 'location.turnOn');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('location.notice')),
+        200,
+      );
       expect(find.byKey(const Key('location.notice')), findsOneWidget);
 
       await tapKey(tester, 'location.signOut');

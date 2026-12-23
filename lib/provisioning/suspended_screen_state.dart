@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../common/app_mark.dart';
 import '../common/brand_header.dart';
 import '../common/primary_button.dart';
+import '../common/form_body_padding.dart';
 import '../theme/app_brand.dart';
 import '../theme/app_status_colors.dart';
 import 'setup_banner.dart';
@@ -10,7 +11,6 @@ import 'suspended_screen.dart';
 
 /// [SuspendedScreen]'s state: Try again and what it found.
 class SuspendedScreenState extends State<SuspendedScreen> {
-  static const _bodyMaxWidth = 480.0;
   static const _spinnerSize = 22.0;
   static const _iconSize = 36.0;
   static const _iconCircleSize = 72.0;
@@ -90,14 +90,9 @@ class SuspendedScreenState extends State<SuspendedScreen> {
                   ),
                 ),
                 Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: _bodyMaxWidth),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 48, 24, 20),
-                        child: _buildBody(context),
-                      ),
-                    ),
+                  child: Padding(
+                    padding: formBodyPadding(context, top: 48, bottom: 20),
+                    child: _buildBody(context),
                   ),
                 ),
               ],
