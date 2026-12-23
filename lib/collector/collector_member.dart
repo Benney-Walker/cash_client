@@ -24,7 +24,7 @@ class CollectorMember {
           if (accountFor(type) != null) type,
       ];
 
-  /// Parses one entry of `GET /api/collector/v1/members`:
+  /// Parses one entry of `GET /api/v1/collectors/me/members`:
   /// `{memberName, accounts: [{accountNumber, accountType}]}`. Accounts of
   /// any other type are skipped. Returns null if the entry is malformed.
   static CollectorMember? fromJson(Object? json) {

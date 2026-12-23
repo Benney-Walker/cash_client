@@ -23,11 +23,11 @@ class FakeCollectorBackend {
   }) =>
       FakeCollectorBackend((request) {
         if (request.method == 'GET' &&
-            request.url.path.endsWith('/collector/v1/members')) {
+            request.url.path.endsWith('/collectors/me/members')) {
           return http.Response(membersBody(members), 200);
         }
         if (request.method == 'POST' &&
-            request.url.path.endsWith('/collector/v1/payments')) {
+            request.url.path.endsWith('/collectors/me/payments')) {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           return http.Response(
             paymentBody(idempotencyKey: body['idempotencyKey'] as String),
@@ -35,11 +35,11 @@ class FakeCollectorBackend {
           );
         }
         if (request.method == 'GET' &&
-            request.url.path.endsWith('/collector/v1/payments')) {
+            request.url.path.endsWith('/collectors/me/payments')) {
           return http.Response(daySummaryBody(), 200);
         }
         if (request.method == 'POST' &&
-            request.url.path.endsWith('/collector/v1/locations')) {
+            request.url.path.endsWith('/collectors/me/locations')) {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           return http.Response(
             jsonEncode({
@@ -49,7 +49,7 @@ class FakeCollectorBackend {
             200,
           );
         }
-        if (request.url.path.endsWith('/collector/v1/submissions')) {
+        if (request.url.path.endsWith('/collectors/me/submissions')) {
           return request.method == 'POST'
               ? http.Response(jsonEncode(submissionJson()), 200)
               : http.Response(submissionsPage(), 200);
@@ -57,27 +57,27 @@ class FakeCollectorBackend {
         return http.Response(errorBody(404, 'Not found'), 404);
       });
 
-  /// Payments sent (`POST /api/collector/v1/payments`).
+  /// Payments sent (`POST /api/v1/collectors/me/payments`).
   List<http.Request> get paymentRequests => [
         for (final r in requests)
           if (r.method == 'POST' &&
-              r.url.path.endsWith('/collector/v1/payments'))
+              r.url.path.endsWith('/collectors/me/payments'))
             r,
       ];
 
-  /// Location batches sent (`POST /api/collector/v1/locations`).
+  /// Location batches sent (`POST /api/v1/collectors/me/locations`).
   List<http.Request> get locationRequests => [
         for (final r in requests)
           if (r.method == 'POST' &&
-              r.url.path.endsWith('/collector/v1/locations'))
+              r.url.path.endsWith('/collectors/me/locations'))
             r,
       ];
 
-  /// Submissions sent (`POST /api/collector/v1/submissions`).
+  /// Submissions sent (`POST /api/v1/collectors/me/submissions`).
   List<http.Request> get submitRequests => [
         for (final r in requests)
           if (r.method == 'POST' &&
-              r.url.path.endsWith('/collector/v1/submissions'))
+              r.url.path.endsWith('/collectors/me/submissions'))
             r,
       ];
 }

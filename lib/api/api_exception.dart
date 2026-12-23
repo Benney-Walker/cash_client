@@ -14,8 +14,9 @@ class ApiException implements Exception {
   final int? statusCode;
 
   /// Reads the backend's standard error body:
-  /// `{timestamp, status, error, message, path}`, plus `errors` (a map of
-  /// field to message) for validation failures.
+  /// `{timestamp, status, error, message, path, code}`. A validation failure
+  /// (400) has no `code`, and its `message` is a map of field to message
+  /// (backend error body, 22 Dec 2026).
   factory ApiException.fromResponse(int statusCode, String body) {
     final failure = switch (statusCode) {
       400 => ApiFailure.validation,
@@ -52,12 +53,12 @@ class ApiException implements Exception {
       if (json is! Map<String, dynamic>) {
         return null;
       }
-      // Field errors are more useful than the generic "Validation failed".
-      final errors = json['errors'];
-      if (errors is Map && errors.isNotEmpty) {
-        return errors.values.whereType<String>().join('\n');
-      }
       final message = json['message'];
+      // A validation failure: every field's message, one per line.
+      if (message is Map) {
+        final fields = message.values.whereType<String>().join('\n');
+        return fields.isEmpty ? null : fields;
+      }
       return message is String && message.isNotEmpty ? message : null;
     } on FormatException {
       return null;

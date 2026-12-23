@@ -9,7 +9,7 @@ import '../common/money.dart';
 import '../location/location_point.dart';
 import 'collector_models.dart';
 
-/// Calls the backend's collector endpoints (`/api/collector/**`, COLLECTOR
+/// Calls the backend's collector endpoints (`/api/v1/collectors/me/**`, COLLECTOR
 /// only). [client] should be the app's `AuthenticatedClient`, which adds the
 /// token and refreshes it when it expires.
 class CollectorApi {
@@ -23,12 +23,12 @@ class CollectorApi {
   final http.Client _client;
   final Duration timeout;
 
-  /// `GET /api/collector/v1/members`: active members in the collector's
+  /// `GET /api/v1/collectors/me/members`: active members in the collector's
   /// branch with their savings and shares accounts.
   Future<List<CollectorMember>> fetchMembers() async {
     final response = await _send(
       () => _client.get(
-        apiUri(_baseUrl, '/api/collector/v1/members'),
+        apiUri(_baseUrl, '/api/v1/collectors/me/members'),
         headers: const {'Accept': 'application/json'},
       ),
     );
@@ -47,7 +47,7 @@ class CollectorApi {
     return members;
   }
 
-  /// `POST /api/collector/v1/payments`. Applied as soon as it arrives
+  /// `POST /api/v1/collectors/me/payments`. Applied as soon as it arrives
   /// (COMPLETED or FAILED).
   ///
   /// Send the same [idempotencyKey] again to retry after a failure: if the
@@ -84,7 +84,7 @@ class CollectorApi {
         '}';
     final response = await _send(
       () => _client.post(
-        apiUri(_baseUrl, '/api/collector/v1/payments'),
+        apiUri(_baseUrl, '/api/v1/collectors/me/payments'),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -99,14 +99,14 @@ class CollectorApi {
     return payment;
   }
 
-  /// `GET /api/collector/v1/payments`: a day's payments with totals, today
+  /// `GET /api/v1/collectors/me/payments`: a day's payments with totals, today
   /// unless [day] is given (its date, in Accra time, which is UTC).
   Future<CollectorDaySummary> fetchDaySummary({DateTime? day}) async {
     final response = await _send(
       () => _client.get(
         apiUri(
           _baseUrl,
-          '/api/collector/v1/payments',
+          '/api/v1/collectors/me/payments',
           day == null ? null : {'date': backendDate(day)},
         ),
         headers: const {'Accept': 'application/json'},
@@ -116,7 +116,7 @@ class CollectorApi {
         (throw _unexpected());
   }
 
-  /// `POST /api/collector/v1/submissions`: closes the day (decision D35).
+  /// `POST /api/v1/collectors/me/submissions`: closes the day (decision D35).
   ///
   /// Covers every payment not yet handed in; no more payments can be
   /// recorded until it's approved. The app sends every payment on the phone
@@ -125,7 +125,7 @@ class CollectorApi {
   Future<DaySubmission> submitDay() async {
     final response = await _send(
       () => _client.post(
-        apiUri(_baseUrl, '/api/collector/v1/submissions'),
+        apiUri(_baseUrl, '/api/v1/collectors/me/submissions'),
         headers: const {'Accept': 'application/json'},
       ),
     );
@@ -133,7 +133,7 @@ class CollectorApi {
         (throw _unexpected());
   }
 
-  /// `POST /api/collector/v1/locations`: up to 500 location points (owner
+  /// `POST /api/v1/collectors/me/locations`: up to 500 location points (owner
   /// decisions 2026-11-23, D34). A point sent again is stored once, so a
   /// retry after a lost response is safe.
   Future<LocationBatchResult> sendLocations(List<LocationPoint> points) async {
@@ -156,7 +156,7 @@ class CollectorApi {
     });
     final response = await _send(
       () => _client.post(
-        apiUri(_baseUrl, '/api/collector/v1/locations'),
+        apiUri(_baseUrl, '/api/v1/collectors/me/locations'),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -173,14 +173,14 @@ class CollectorApi {
     return LocationBatchResult(stored: stored, duplicates: duplicates);
   }
 
-  /// `GET /api/collector/v1/submissions?page=0&size=[size]`: the
+  /// `GET /api/v1/collectors/me/submissions?page=0&size=[size]`: the
   /// collector's latest submissions, newest first.
   Future<List<DaySubmission>> fetchSubmissions({int size = 10}) async {
     final response = await _send(
       () => _client.get(
         apiUri(
           _baseUrl,
-          '/api/collector/v1/submissions',
+          '/api/v1/collectors/me/submissions',
           {'page': '0', 'size': '$size'},
         ),
         headers: const {'Accept': 'application/json'},
@@ -197,14 +197,14 @@ class CollectorApi {
     ];
   }
 
-  /// `GET /api/collector/v1/submissions?page=0&size=1`: the collector's
+  /// `GET /api/v1/collectors/me/submissions?page=0&size=1`: the collector's
   /// latest submission, or null if they've never submitted.
   Future<DaySubmission?> fetchLatestSubmission() async {
     final response = await _send(
       () => _client.get(
         apiUri(
           _baseUrl,
-          '/api/collector/v1/submissions',
+          '/api/v1/collectors/me/submissions',
           const {'page': '0', 'size': '1'},
         ),
         headers: const {'Accept': 'application/json'},

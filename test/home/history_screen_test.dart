@@ -46,7 +46,7 @@ void main() {
       if (!online) {
         throw http.ClientException('offline');
       }
-      if (request.url.path.endsWith('/collector/v1/submissions')) {
+      if (request.url.path.endsWith('/collectors/me/submissions')) {
         return http.Response(submissionsPage(submissions), 200);
       }
       final date = request.url.queryParameters['date']!;

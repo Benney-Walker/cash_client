@@ -188,7 +188,7 @@ void main() {
           409,
         );
       }
-      if (request.url.path.endsWith('/collector/v1/payments')) {
+      if (request.url.path.endsWith('/collectors/me/payments')) {
         return http.Response(daySummaryBody(), 200);
       }
       return http.Response(submissionsPage(), 200);
@@ -208,7 +208,7 @@ void main() {
   testWidgets('a submission already waiting opens in the waiting state',
       (tester) async {
     final backend = FakeCollectorBackend((request) {
-      if (request.url.path.endsWith('/collector/v1/submissions')) {
+      if (request.url.path.endsWith('/collectors/me/submissions')) {
         return http.Response(
             submissionsPage([submissionJson(expectedAmount: 500)]), 200);
       }
@@ -229,7 +229,7 @@ void main() {
       if (!online) {
         throw http.ClientException('no connection');
       }
-      if (request.url.path.endsWith('/collector/v1/submissions')) {
+      if (request.url.path.endsWith('/collectors/me/submissions')) {
         return http.Response(submissionsPage(), 200);
       }
       return http.Response(daySummaryBody(), 200);

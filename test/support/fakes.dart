@@ -81,16 +81,18 @@ String loginBody({List<String> roles = const ['COLLECTOR']}) => jsonEncode({
       'refreshToken': 'refresh-token',
     });
 
-/// The backend's standard error body.
+/// The backend's standard error body. A validation failure ([fieldErrors])
+/// has no `code`, and its `message` is a map of field to message (backend
+/// error body, 22 Dec 2026).
 String errorBody(int status, String message,
-        {Map<String, String>? errors}) =>
+        {Map<String, String>? fieldErrors, String? code}) =>
     jsonEncode({
       'timestamp': '2026-11-07T17:00:00Z',
       'status': status,
       'error': 'Error',
-      'message': message,
-      'path': '/api/auth/v1/collector-login',
-      'errors': ?errors,
+      'message': fieldErrors ?? message,
+      'path': '/api/v1/auth/collector/login',
+      'code': ?code,
     });
 
 /// An [AuthApi] whose login endpoint always answers with [status] and
@@ -169,7 +171,7 @@ String paymentBody({
       'postedAt': '2026-11-15T10:05:30',
     });
 
-/// A day summary from `GET /api/collector/v1/payments`, with [payments]
+/// A day summary from `GET /api/v1/collectors/me/payments`, with [payments]
 /// payment bodies listed.
 String daySummaryBody({
   num savingsTotal = 1040.0,
@@ -189,7 +191,7 @@ String daySummaryBody({
       ],
     });
 
-/// A submission from `/api/collector/v1/submissions`.
+/// A submission from `/api/v1/collectors/me/submissions`.
 Map<String, Object?> submissionJson({
   String status = 'SUBMITTED',
   num expectedAmount = 1240.0,

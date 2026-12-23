@@ -28,7 +28,7 @@ void main() {
 
       expect(backend.requests.single.method, 'GET');
       expect(backend.requests.single.url.toString(),
-          '$testBaseUrl/api/collector/v1/members');
+          '$testBaseUrl/api/v1/collectors/me/members');
       expect(members.map((m) => m.name), ['Ama Owusu', 'Yaw Boateng']);
       expect(members.first.paymentTypes,
           [PaymentType.savings, PaymentType.shares]);
@@ -81,7 +81,7 @@ void main() {
       );
 
       final request = backend.paymentRequests.single;
-      expect(request.url.toString(), '$testBaseUrl/api/collector/v1/payments');
+      expect(request.url.toString(), '$testBaseUrl/api/v1/collectors/me/payments');
       expect(request.headers['Content-Type'], startsWith('application/json'));
       // The amount must reach the backend as the literal 50.50, not a float.
       expect(request.body, contains('"amount":50.50'));
@@ -219,7 +219,7 @@ void main() {
       final result = await backend.api.sendLocations([point]);
 
       final request = backend.requests.single;
-      expect(request.url.toString(), '$testBaseUrl/api/collector/v1/locations');
+      expect(request.url.toString(), '$testBaseUrl/api/v1/collectors/me/locations');
       expect(jsonDecode(request.body), {
         'points': [
           {
@@ -253,7 +253,7 @@ void main() {
       await backend.api.fetchDaySummary(day: DateTime.utc(2026, 11, 23, 15));
 
       expect(backend.requests.single.url.toString(),
-          '$testBaseUrl/api/collector/v1/payments?date=2026-11-23');
+          '$testBaseUrl/api/v1/collectors/me/payments?date=2026-11-23');
     });
 
     test('today needs no date', () async {
@@ -264,7 +264,7 @@ void main() {
       await backend.api.fetchDaySummary();
 
       expect(backend.requests.single.url.toString(),
-          '$testBaseUrl/api/collector/v1/payments');
+          '$testBaseUrl/api/v1/collectors/me/payments');
     });
 
     test('submissions: the latest ten, with the counted cash', () async {

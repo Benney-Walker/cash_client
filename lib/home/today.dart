@@ -24,7 +24,7 @@ part 'sqlite_day_summary_store.dart';
 /// today's total, savings and shares, the number of payments, and the 5
 /// latest payments.
 ///
-/// - The server's day summary (`GET /api/collector/v1/payments`) plus the
+/// - The server's day summary (`GET /api/v1/collectors/me/payments`) plus the
 ///   payments still on the phone: the cash is already collected, and it's
 ///   what Submit hands in. Refused payments are left out of the figures
 ///   (the server didn't take them) but show in the list.
