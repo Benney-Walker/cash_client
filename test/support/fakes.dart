@@ -90,7 +90,7 @@ String errorBody(int status, String message,
       'error': 'Error',
       'message': message,
       'path': '/api/auth/v1/collector-login',
-      if (errors != null) 'errors': errors,
+      'errors': ?errors,
     });
 
 /// An [AuthApi] whose login endpoint always answers with [status] and

@@ -85,7 +85,7 @@ class AuthApi {
       '/api/auth/v1/refresh-collector-token',
       {
         'refreshToken': refreshToken,
-        if (deviceId != null) 'deviceId': deviceId,
+        'deviceId': ?deviceId,
       },
       timeout: refreshTimeout,
     );

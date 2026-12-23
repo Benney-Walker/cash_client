@@ -34,16 +34,12 @@ part 'sqlite_day_summary_store.dart';
 ///   server.
 class TodayController extends ChangeNotifier {
   TodayController({
-    required CollectorApi api,
-    required Outbox outbox,
-    required DaySummaryStore store,
-    required String? Function() staffId,
+    required this._api,
+    required this._outbox,
+    required this._store,
+    required this._staffId,
     DateTime Function()? now,
-  })  : _api = api,
-        _outbox = outbox,
-        _store = store,
-        _staffId = staffId,
-        _now = now ?? DateTime.now {
+  })  : _now = now ?? DateTime.now {
     _outbox.addListener(notifyListeners);
   }
 

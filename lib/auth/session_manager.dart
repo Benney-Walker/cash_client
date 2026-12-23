@@ -17,14 +17,11 @@ import 'sign_in.dart';
 /// Widgets listen to it to switch between the login screen and the app.
 class SessionManager extends ChangeNotifier {
   SessionManager({
-    required AuthApi api,
-    required SessionStore store,
+    required this._api,
+    required this._store,
     RefreshLock refreshLock = const NoRefreshLock(),
-    DeviceIdSource deviceIds = const AndroidDeviceId(),
-  })  : _api = api,
-        _store = store,
-        _lock = refreshLock,
-        _deviceIds = deviceIds;
+    this._deviceIds = const AndroidDeviceId(),
+  })  : _lock = refreshLock;
 
   final AuthApi _api;
   final SessionStore _store;

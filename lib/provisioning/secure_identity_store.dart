@@ -59,7 +59,7 @@ class SecureIdentityStore implements IdentityStore {
       }
       return [
         for (final entry in json)
-          if (KeptPaymentsNote.fromJson(entry) case final note?) note,
+          ?KeptPaymentsNote.fromJson(entry),
       ];
     } on FormatException catch (error) {
       // Only the notice is lost; the payments themselves stay in their

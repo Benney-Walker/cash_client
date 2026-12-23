@@ -37,8 +37,8 @@ class CreditUnionRuntime {
     required this.sessions,
     required this.services,
     required this.appInfo,
-    required AppDatabase database,
-  }) : _database = database;
+    required this._database,
+  });
 
   final CreditUnionConfig config;
   final SessionManager sessions;

@@ -14,11 +14,10 @@ import 'collector_models.dart';
 /// token and refreshes it when it expires.
 class CollectorApi {
   CollectorApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   final String _baseUrl;
   final http.Client _client;

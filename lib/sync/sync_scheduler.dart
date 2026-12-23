@@ -19,16 +19,12 @@ import 'sync_platform.dart';
 /// `background_sync.dart`).
 class SyncScheduler with WidgetsBindingObserver {
   SyncScheduler({
-    required PaymentSync sync,
-    required Outbox outbox,
-    required ConnectivityWatcher connectivity,
-    required BackgroundScheduler background,
-    required AppNotifications notifications,
-  })  : _sync = sync,
-        _outbox = outbox,
-        _connectivity = connectivity,
-        _background = background,
-        _notifications = notifications;
+    required this._sync,
+    required this._outbox,
+    required this._connectivity,
+    required this._background,
+    required this._notifications,
+  });
 
   final PaymentSync _sync;
   final Outbox _outbox;

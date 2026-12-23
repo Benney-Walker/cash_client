@@ -15,11 +15,10 @@ import 'status_check_result.dart';
 /// Called before anyone signs in, so no `Authorization` header.
 class ProvisioningApi {
   ProvisioningApi({
-    String baseUrl = CompanyBackend.baseUrl,
+    this._baseUrl = CompanyBackend.baseUrl,
     http.Client? client,
     DateTime Function()? now,
-  })  : _baseUrl = baseUrl,
-        _client = client ?? http.Client(),
+  })  : _client = client ?? http.Client(),
         _now = now ?? DateTime.now;
 
   /// The spec suggests 15 seconds to read an answer.

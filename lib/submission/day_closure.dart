@@ -21,10 +21,9 @@ part 'sqlite_submitted_day_store.dart';
 /// cleared when the session ends: approval signs the collector out.
 class DayClosure extends ChangeNotifier {
   DayClosure({
-    required SubmittedDayStore store,
-    required String? Function() staffId,
-  })  : _store = store,
-        _staffId = staffId;
+    required this._store,
+    required this._staffId,
+  });
 
   final SubmittedDayStore _store;
   final String? Function() _staffId;

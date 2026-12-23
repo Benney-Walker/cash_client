@@ -30,7 +30,7 @@ void main() {
         jsonEncode({
           'status': status,
           'message': message ?? 'Something',
-          if (code != null) 'code': code,
+          'code': ?code,
         }),
         status,
       );

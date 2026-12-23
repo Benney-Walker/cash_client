@@ -42,8 +42,8 @@ class FakeRefreshApi {
         if (offline) {
           throw http.ClientException('no connection');
         }
-        final (status, body) = refresh;
-        return http.Response(body, status);
+        final (status, reply) = refresh;
+        return http.Response(reply, status);
       }
       return http.Response(loginBody(), 200);
     }),
