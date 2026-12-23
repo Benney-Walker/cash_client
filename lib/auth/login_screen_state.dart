@@ -124,7 +124,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 Expanded(
                   child: Padding(
-                    padding: formBodyPadding(context, top: 28, bottom: 20),
+                    padding: AppTheme.formBodyPadding(
+                      context,
+                      top: 28,
+                      bottom: 20,
+                    ),
                     child: _buildForm(context),
                   ),
                 ),

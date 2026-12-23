@@ -4,8 +4,8 @@ import '../common/app_mark.dart';
 import '../common/brand_header.dart';
 import '../common/info_note.dart';
 import '../common/primary_button.dart';
-import '../common/form_body_padding.dart';
 import '../theme/app_brand.dart';
+import '../theme/app_theme.dart';
 import 'provisioning_failure.dart';
 import 'setup_banner.dart';
 import 'setup_code_formatter.dart';
@@ -109,7 +109,11 @@ class SetupScreenState extends State<SetupScreen> {
                 ),
                 Expanded(
                   child: Padding(
-                    padding: formBodyPadding(context, top: 28, bottom: 20),
+                    padding: AppTheme.formBodyPadding(
+                      context,
+                      top: 28,
+                      bottom: 20,
+                    ),
                     child: _buildBody(context),
                   ),
                 ),
