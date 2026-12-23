@@ -12,4 +12,9 @@ part 'android_device_id.dart';
 abstract interface class DeviceIdSource {
   /// Throws [DeviceIdUnavailable] when the phone doesn't give one.
   Future<String> read();
+
+  /// The phone's maker and model, e.g. "samsung SM-A155F", sent when the
+  /// phone is set up so Bynex Labs staff can tell devices apart (Ben, 23 Dec
+  /// 2026). Throws [DeviceIdUnavailable] when the phone doesn't give one.
+  Future<String> readName();
 }

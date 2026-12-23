@@ -32,7 +32,6 @@ class ProvisioningFailure implements Exception {
         ProvisioningProblem.validation => detail ?? _genericMessage,
         ProvisioningProblem.invalidToken ||
         ProvisioningProblem.invalidConfig ||
-        ProvisioningProblem.conflict ||
         ProvisioningProblem.unexpected =>
           _genericMessage,
       };

@@ -17,7 +17,8 @@ abstract final class CompanyBackend {
     defaultValue: _productionUrl,
   );
 
-  static const provisioningPath = '/api/v1/provisioning';
+  /// Every device endpoint sits under this path (Part D.4).
+  static const apiPath = '/api/v1';
 
   /// How this app names its platform to the company backend.
   static const platform = 'ANDROID';

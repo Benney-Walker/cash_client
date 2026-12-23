@@ -11,61 +11,78 @@ import 'provisioning_failure.dart';
 import 'provisioning_problem.dart';
 import 'status_check_result.dart';
 
-/// The company backend's provisioning endpoints (API spec sections 2–4).
-/// Called before anyone signs in, so no `Authorization` header.
+/// The company backend's device endpoints (company backend session log,
+/// Part C.1 for the bodies and Part D.4 for the paths). Called before anyone
+/// signs in, so no `Authorization` header.
 class ProvisioningApi {
   ProvisioningApi({
     this._baseUrl = CompanyBackend.baseUrl,
     http.Client? client,
-    DateTime Function()? now,
-  })  : _client = client ?? http.Client(),
-        _now = now ?? DateTime.now;
+  }) : _client = client ?? http.Client();
 
   /// The spec suggests 15 seconds to read an answer.
   static const requestTimeout = Duration(seconds: 15);
 
-  static const _registerPath = '/devices/register';
-  static const _activatePath = '/devices/activate';
-  static const _statusPath = '/devices/status';
+  static const _registerPath = '/device-registrations';
+  static const _activatePath = '/device-activations';
+  static const _statusPath = '/device-status-checks';
   static const _headers = {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   };
 
+  // Until the company backend sends specific error codes (its branch E), an
+  // error's `code` is only the HTTP status name, so each endpoint's answers
+  // are told apart by status (Part C.1.3).
+  static const _activateProblems = {
+    HttpStatus.badRequest: ProvisioningProblem.invalidSetupCode,
+    HttpStatus.unauthorized: ProvisioningProblem.invalidToken,
+    HttpStatus.forbidden: ProvisioningProblem.creditUnionInactive,
+    HttpStatus.conflict: ProvisioningProblem.deviceAlreadyTied,
+  };
+  static const _statusProblems = {
+    HttpStatus.unauthorized: ProvisioningProblem.invalidConfig,
+  };
+  static const _registerProblems = <int, ProvisioningProblem>{};
+
   final String _baseUrl;
   final http.Client _client;
-  final DateTime Function() _now;
 
-  /// `POST devices/register`: a token for the setup code to go with.
+  /// `POST /device-registrations`: a token for the setup code to go with,
+  /// valid about 10 minutes. The company backend refuses an expired one with
+  /// a 401, and the caller registers again.
   Future<DeviceRegistration> register({
     required String appId,
     required String deviceId,
+    required String deviceName,
   }) async {
-    final json = await _post(_registerPath, {
-      'appId': appId,
-      'deviceId': deviceId,
-      'platform': CompanyBackend.platform,
-    });
+    final json = await _post(
+      _registerPath,
+      {
+        'appId': appId,
+        'deviceId': deviceId,
+        'deviceName': deviceName,
+        'platform': CompanyBackend.platform,
+      },
+      _registerProblems,
+    );
     final token = json['registrationToken'];
-    final expiresIn = json['expiresInSeconds'];
-    if (token is! String || token.isEmpty || expiresIn is! int) {
+    if (token is! String || token.isEmpty) {
       throw const ProvisioningFailure(ProvisioningProblem.unexpected);
     }
-    return DeviceRegistration(
-      token: token,
-      expiresAt: _now().add(Duration(seconds: expiresIn)),
-    );
+    return DeviceRegistration(token: token);
   }
 
-  /// `POST devices/activate`: the signed config, still to be verified.
+  /// `POST /device-activations`: the signed config, still to be verified.
   Future<String> activate({
     required String registrationToken,
     required String setupCode,
   }) async {
-    final json = await _post(_activatePath, {
-      'registrationToken': registrationToken,
-      'setupCode': setupCode,
-    });
+    final json = await _post(
+      _activatePath,
+      {'registrationToken': registrationToken, 'setupCode': setupCode},
+      _activateProblems,
+    );
     final config = json['config'];
     if (config is! String || config.isEmpty) {
       throw const ProvisioningFailure(ProvisioningProblem.unexpected);
@@ -73,9 +90,13 @@ class ProvisioningApi {
     return config;
   }
 
-  /// `POST devices/status` with the stored config.
+  /// `POST /device-status-checks` with the stored config.
   Future<StatusCheckResult> status(String config) async {
-    final json = await _post(_statusPath, {'config': config});
+    final json = await _post(
+      _statusPath,
+      {'config': config},
+      _statusProblems,
+    );
     final status = switch (json['status']) {
       'ACTIVE' => DeviceStatus.active,
       'RELEASED' => DeviceStatus.released,
@@ -92,8 +113,9 @@ class ProvisioningApi {
   Future<Map<String, dynamic>> _post(
     String path,
     Map<String, Object> body,
+    Map<int, ProvisioningProblem> problems,
   ) async {
-    final uri = Uri.parse('$_baseUrl${CompanyBackend.provisioningPath}$path');
+    final uri = Uri.parse('$_baseUrl${CompanyBackend.apiPath}$path');
     final http.Response response;
     try {
       response = await _client
@@ -107,7 +129,7 @@ class ProvisioningApi {
       throw const ProvisioningFailure(ProvisioningProblem.unreachable);
     }
     if (response.statusCode != HttpStatus.ok) {
-      throw _failureFrom(response);
+      throw _failureFrom(response, problems);
     }
     final json = _decode(response.body);
     if (json == null) {
@@ -116,26 +138,26 @@ class ProvisioningApi {
     return json;
   }
 
-  /// Branches on the error body's `code` (API spec section 7).
-  static ProvisioningFailure _failureFrom(http.Response response) {
+  /// What an error answer means for the endpoint whose statuses are
+  /// [problems] (Part C.1.3).
+  static ProvisioningFailure _failureFrom(
+    http.Response response,
+    Map<int, ProvisioningProblem> problems,
+  ) {
     final status = response.statusCode;
     if (status >= HttpStatus.internalServerError) {
       return const ProvisioningFailure(ProvisioningProblem.unreachable);
     }
-    final json = _decode(response.body);
-    final problem = switch (json?['code']) {
-      'INVALID_SETUP_CODE' => ProvisioningProblem.invalidSetupCode,
-      'INVALID_TOKEN' => ProvisioningProblem.invalidToken,
-      'CREDIT_UNION_INACTIVE' => ProvisioningProblem.creditUnionInactive,
-      'DEVICE_ALREADY_TIED' => ProvisioningProblem.deviceAlreadyTied,
-      'INVALID_CONFIG' => ProvisioningProblem.invalidConfig,
-      _ => switch (status) {
-          HttpStatus.badRequest => ProvisioningProblem.validation,
-          HttpStatus.conflict => ProvisioningProblem.conflict,
-          _ => ProvisioningProblem.unexpected,
-        },
-    };
-    return ProvisioningFailure(problem, detail: _fieldMessage(json));
+    final detail = _fieldMessage(_decode(response.body));
+    // A field that failed validation: its own message says what's wrong.
+    if (status == HttpStatus.badRequest && detail != null) {
+      return ProvisioningFailure(ProvisioningProblem.validation, detail: detail);
+    }
+    final problem = problems[status] ??
+        (status == HttpStatus.badRequest
+            ? ProvisioningProblem.validation
+            : ProvisioningProblem.unexpected);
+    return ProvisioningFailure(problem);
   }
 
   /// The first field message of a validation error, whose `message` is an

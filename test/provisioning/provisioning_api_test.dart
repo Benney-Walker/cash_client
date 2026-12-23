@@ -10,14 +10,12 @@ import 'package:http/testing.dart';
 
 void main() {
   const companyUrl = 'https://company.example.test';
-  final now = DateTime.utc(2026, 12, 4, 9);
   late List<http.Request> requests;
 
   ProvisioningApi api(http.Response Function(http.Request) answer) {
     requests = [];
     return ProvisioningApi(
       baseUrl: companyUrl,
-      now: () => now,
       client: MockClient((request) async {
         requests.add(request);
         return answer(request);
@@ -25,12 +23,14 @@ void main() {
     );
   }
 
-  http.Response error(int status, {String? code, Object? message}) =>
+  /// An error answer as the company backend sends it today: `code` is only
+  /// the HTTP status name (specific codes come with its branch E).
+  http.Response error(int status, {String code = 'ERROR', Object? message}) =>
       http.Response(
         jsonEncode({
           'status': status,
           'message': message ?? 'Something',
-          'code': ?code,
+          'code': code,
         }),
         status,
       );
@@ -39,24 +39,30 @@ void main() {
         isA<ProvisioningFailure>().having((f) => f.problem, 'problem', problem),
       );
 
-  test('register sends the app ID, phone ID and platform, no sign-in',
-      () async {
-    final provisioning = api((_) => http.Response(
-          '{"registrationToken":"reg.token","expiresInSeconds":600}',
-          200,
-        ));
+  Future<String> activate(ProvisioningApi provisioning) =>
+      provisioning.activate(registrationToken: 't', setupCode: 'c');
 
-    final registration =
-        await provisioning.register(appId: 'app-1', deviceId: 'phone-1');
+  test('register sends the app ID, phone ID, name and platform, no sign-in',
+      () async {
+    final provisioning =
+        api((_) => http.Response('{"registrationToken":"reg.token"}', 200));
+
+    final registration = await provisioning.register(
+      appId: 'app-1',
+      deviceId: 'phone-1',
+      deviceName: 'samsung SM-A155F',
+    );
 
     final request = requests.single;
-    expect(request.url.toString(),
-        '$companyUrl/api/v1/provisioning/devices/register');
-    expect(jsonDecode(request.body),
-        {'appId': 'app-1', 'deviceId': 'phone-1', 'platform': 'ANDROID'});
+    expect(request.url.toString(), '$companyUrl/api/v1/device-registrations');
+    expect(jsonDecode(request.body), {
+      'appId': 'app-1',
+      'deviceId': 'phone-1',
+      'deviceName': 'samsung SM-A155F',
+      'platform': 'ANDROID',
+    });
     expect(request.headers.containsKey('Authorization'), isFalse);
     expect(registration.token, 'reg.token');
-    expect(registration.expiresAt, now.add(const Duration(minutes: 10)));
   });
 
   test('activate sends the token and code and returns the config', () async {
@@ -68,7 +74,7 @@ void main() {
       setupCode: 'K7MQ3XWP9HDA',
     );
 
-    expect(requests.single.url.path, '/api/v1/provisioning/devices/activate');
+    expect(requests.single.url.path, '/api/v1/device-activations');
     expect(jsonDecode(requests.single.body),
         {'registrationToken': 'reg.token', 'setupCode': 'K7MQ3XWP9HDA'});
     expect(config, 'a.b.c');
@@ -80,6 +86,7 @@ void main() {
           200,
         ));
     final result = await active.status('a.b.c');
+    expect(requests.single.url.path, '/api/v1/device-status-checks');
     expect(jsonDecode(requests.single.body), {'config': 'a.b.c'});
     expect(result.status, DeviceStatus.active);
     expect(result.updatedConfig, isNull);
@@ -96,24 +103,23 @@ void main() {
     expect((await suspended.status('a.b.c')).status, DeviceStatus.suspended);
   });
 
-  group('errors by code', () {
-    final cases = {
-      'INVALID_SETUP_CODE': (400, ProvisioningProblem.invalidSetupCode),
-      'INVALID_TOKEN': (401, ProvisioningProblem.invalidToken),
-      'CREDIT_UNION_INACTIVE': (403, ProvisioningProblem.creditUnionInactive),
-      'DEVICE_ALREADY_TIED': (409, ProvisioningProblem.deviceAlreadyTied),
-      'INVALID_CONFIG': (401, ProvisioningProblem.invalidConfig),
+  group('errors by status (Part C.1.3)', () {
+    final activation = {
+      400: ProvisioningProblem.invalidSetupCode,
+      401: ProvisioningProblem.invalidToken,
+      403: ProvisioningProblem.creditUnionInactive,
+      409: ProvisioningProblem.deviceAlreadyTied,
     };
-    for (final entry in cases.entries) {
-      test(entry.key, () {
-        final (status, problem) = entry.value;
-        final provisioning = api((_) => error(status, code: entry.key));
-        expect(
-          provisioning.activate(registrationToken: 't', setupCode: 'c'),
-          failsWith(problem),
-        );
+    for (final MapEntry(key: status, value: problem) in activation.entries) {
+      test('activation $status is $problem', () {
+        expect(activate(api((_) => error(status))), failsWith(problem));
       });
     }
+
+    test('a status check 401 means the config is invalid', () {
+      expect(api((_) => error(401)).status('a.b.c'),
+          failsWith(ProvisioningProblem.invalidConfig));
+    });
 
     test('a validation error carries the field message', () async {
       final provisioning = api((_) => error(
@@ -128,12 +134,11 @@ void main() {
       );
     });
 
-    test('409 without a code is a clash to retry', () {
-      final provisioning = api((_) => error(409));
-      expect(
-        provisioning.activate(registrationToken: 't', setupCode: 'c'),
-        failsWith(ProvisioningProblem.conflict),
-      );
+    test('any other status is unexpected', () {
+      expect(activate(api((_) => error(404))),
+          failsWith(ProvisioningProblem.unexpected));
+      expect(api((_) => error(409)).status('a.b.c'),
+          failsWith(ProvisioningProblem.unexpected));
     });
 
     test('a server fault or no connection is unreachable', () {
@@ -147,8 +152,11 @@ void main() {
       expect(api((_) => http.Response('{"status":"MAYBE"}', 200)).status('x'),
           failsWith(ProvisioningProblem.unexpected));
       expect(
-        api((_) => http.Response('not json', 200))
-            .register(appId: 'a', deviceId: 'd'),
+        api((_) => http.Response('not json', 200)).register(
+          appId: 'a',
+          deviceId: 'd',
+          deviceName: 'n',
+        ),
         failsWith(ProvisioningProblem.unexpected),
       );
     });

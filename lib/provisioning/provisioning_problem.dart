@@ -1,25 +1,22 @@
-/// What went wrong talking to the company backend (API spec sections 3, 4
-/// and 7).
+/// What went wrong talking to the company backend (company backend session
+/// log, Part C.1.3).
 enum ProvisioningProblem {
-  /// 400 `INVALID_SETUP_CODE`: no credit union has this code.
+  /// Activation 400: no credit union has this code.
   invalidSetupCode,
 
-  /// 401 `INVALID_TOKEN`: the registration token expired or is invalid.
+  /// Activation 401: the registration token expired or is invalid.
   invalidToken,
 
-  /// 403 `CREDIT_UNION_INACTIVE`: the credit union is deactivated.
+  /// Activation 403: the credit union is deactivated.
   creditUnionInactive,
 
-  /// 409 `DEVICE_ALREADY_TIED`: tied to a different credit union.
+  /// Activation 409: tied to a different credit union.
   deviceAlreadyTied,
 
-  /// 401 `INVALID_CONFIG`: the stored config is tampered or foreign.
+  /// Status check 401: the stored config is tampered, foreign or unknown.
   invalidConfig,
 
-  /// 409 without a code: two activations at the same moment.
-  conflict,
-
-  /// 400 without a code: a field failed validation.
+  /// 400 with a field message: a field failed validation.
   validation,
 
   /// No connection, a timeout or a 5xx.

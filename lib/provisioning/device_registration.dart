@@ -1,17 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-/// The short-lived token from `devices/register`. Kept in memory only (API
-/// spec section 2).
+/// The short-lived token from `/device-registrations`. Kept in memory only
+/// (Part C.1.1). It lasts about 10 minutes; the company backend refuses an
+/// expired one with a 401, and the phone registers again.
 @immutable
 class DeviceRegistration {
-  const DeviceRegistration({required this.token, required this.expiresAt});
-
-  /// Treated as expired this much early, so it doesn't run out in flight.
-  static const _safetyMargin = Duration(seconds: 30);
+  const DeviceRegistration({required this.token});
 
   final String token;
-  final DateTime expiresAt;
-
-  bool isUsableAt(DateTime now) =>
-      now.isBefore(expiresAt.subtract(_safetyMargin));
 }
