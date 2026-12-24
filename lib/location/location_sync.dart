@@ -11,12 +11,10 @@ import 'location_store.dart';
 /// payment.
 class LocationSync {
   LocationSync({
-    required LocationStore store,
-    required CollectorApi api,
+    required this._store,
+    required this._api,
     DateTime Function()? now,
-  })  : _store = store,
-        _api = api,
-        _now = now ?? DateTime.now;
+  })  : _now = now ?? DateTime.now;
 
   final LocationStore _store;
   final CollectorApi _api;
@@ -41,15 +39,23 @@ class LocationSync {
   Future<bool> flush(String staffId) async {
     while (true) {
       final batch = await _store.unsent(staffId, limit: batchSize);
-      if (batch.isEmpty) break;
+      if (batch.isEmpty) {
+        break;
+      }
       try {
         await _api.sendLocations(batch);
         await _store.markSent(_ids(batch), _now());
       } catch (error) {
-        if (!_rejectsPoints(error)) return false;
-        if (!await _oneByOne(batch)) return false;
+        if (!_rejectsPoints(error)) {
+          return false;
+        }
+        if (!await _oneByOne(batch)) {
+          return false;
+        }
       }
-      if (batch.length < batchSize) break;
+      if (batch.length < batchSize) {
+        break;
+      }
     }
     try {
       await _store.pruneSent(_now().subtract(keepSentFor));
@@ -66,7 +72,9 @@ class LocationSync {
         await _api.sendLocations([point]);
         await _store.markSent(ids, _now());
       } catch (error) {
-        if (!_rejectsPoints(error)) return false;
+        if (!_rejectsPoints(error)) {
+          return false;
+        }
         await _store.remove(ids);
       }
     }

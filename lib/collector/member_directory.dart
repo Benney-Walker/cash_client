@@ -1,17 +1,14 @@
 import 'collector_api.dart';
-import 'collector_models.dart';
 import 'member_cache.dart';
 
 /// The branch member list: the saved copy straight away, and a fresh one
 /// from the backend when there's a connection.
 class MemberDirectory {
   MemberDirectory({
-    required CollectorApi api,
-    required MemberCache cache,
+    required this._api,
+    required this._cache,
     DateTime Function()? now,
-  })  : _api = api,
-        _cache = cache,
-        _now = now ?? DateTime.now;
+  })  : _now = now ?? DateTime.now;
 
   final CollectorApi _api;
   final MemberCache _cache;

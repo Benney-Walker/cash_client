@@ -28,7 +28,7 @@ void main() {
 
       expect(backend.requests.single.method, 'GET');
       expect(backend.requests.single.url.toString(),
-          '$testBaseUrl/api/collector/v1/members');
+          '$testBaseUrl/api/v1/collectors/me/members');
       expect(members.map((m) => m.name), ['Ama Owusu', 'Yaw Boateng']);
       expect(members.first.paymentTypes,
           [PaymentType.savings, PaymentType.shares]);
@@ -81,7 +81,7 @@ void main() {
       );
 
       final request = backend.paymentRequests.single;
-      expect(request.url.toString(), '$testBaseUrl/api/collector/v1/payments');
+      expect(request.url.toString(), '$testBaseUrl/api/v1/collectors/me/payments');
       expect(request.headers['Content-Type'], startsWith('application/json'));
       // The amount must reach the backend as the literal 50.50, not a float.
       expect(request.body, contains('"amount":50.50'));
@@ -98,6 +98,26 @@ void main() {
       expect(payment.status, PaymentStatus.completed);
       expect(payment.amount, const Cedis.pesewas(5000));
       expect(payment.receivedAt, DateTime.utc(2026, 11, 15, 10, 5, 30));
+    });
+
+    test('a new payment (201) and a resend of its key (200) both succeed',
+        () async {
+      final backend = FakeCollectorBackend.working();
+      Future<CollectorPayment> send() => backend.api.recordPayment(
+            idempotencyKey: 'key-1',
+            type: PaymentType.savings,
+            accountNumber: '1002345678',
+            amount: const Cedis.pesewas(5000),
+            createdAt: created,
+            updatedAt: created,
+          );
+
+      final first = await send();
+      final again = await send();
+
+      expect(first.idempotencyKey, 'key-1');
+      expect(again.idempotencyKey, 'key-1');
+      expect(backend.paymentRequests, hasLength(2));
     });
 
     test('leaves out an empty note', () async {
@@ -219,7 +239,7 @@ void main() {
       final result = await backend.api.sendLocations([point]);
 
       final request = backend.requests.single;
-      expect(request.url.toString(), '$testBaseUrl/api/collector/v1/locations');
+      expect(request.url.toString(), '$testBaseUrl/api/v1/collectors/me/locations');
       expect(jsonDecode(request.body), {
         'points': [
           {
@@ -253,7 +273,7 @@ void main() {
       await backend.api.fetchDaySummary(day: DateTime.utc(2026, 11, 23, 15));
 
       expect(backend.requests.single.url.toString(),
-          '$testBaseUrl/api/collector/v1/payments?date=2026-11-23');
+          '$testBaseUrl/api/v1/collectors/me/payments?date=2026-11-23');
     });
 
     test('today needs no date', () async {
@@ -264,7 +284,18 @@ void main() {
       await backend.api.fetchDaySummary();
 
       expect(backend.requests.single.url.toString(),
-          '$testBaseUrl/api/collector/v1/payments');
+          '$testBaseUrl/api/v1/collectors/me/payments');
+    });
+
+    test('submitting answers 201, and 200 when sent again while waiting',
+        () async {
+      final backend = FakeCollectorBackend.working();
+
+      final first = await backend.api.submitDay();
+      final again = await backend.api.submitDay();
+
+      expect(first.id, again.id);
+      expect(first.status, SubmissionStatus.submitted);
     });
 
     test('submissions: the latest ten, with the counted cash', () async {

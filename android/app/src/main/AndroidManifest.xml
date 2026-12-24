@@ -20,9 +20,11 @@
     <!-- allowBackup is off so the stored sign-in tokens never leave the
          device in a backup. A restored copy also can't be decrypted on
          another phone, which flutter_secure_storage reports as an error. -->
+    <!-- The name under the app icon, in Android's settings and its app list
+         (owner decision 2026-12-24), the same as the desktop app. -->
     <application
         android:allowBackup="false"
-        android:label="cash_client"
+        android:label="Cash Client"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

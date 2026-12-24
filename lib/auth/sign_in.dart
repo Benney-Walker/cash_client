@@ -24,6 +24,8 @@ String signInErrorMessage(Object error) {
       // ("…You can sign in again tomorrow"). Its own message says which.
       ApiFailure.forbidden => error.message ??
           'This app is for collectors. Administrators and agents use the desktop app.',
+      ApiFailure.serviceSuspended =>
+        "This credit union's access is suspended. Contact Bynex Labs.",
       ApiFailure.notFound || ApiFailure.conflict =>
         error.message ?? 'Sign-in failed. Try again.',
       ApiFailure.network =>

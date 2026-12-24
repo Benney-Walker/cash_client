@@ -17,14 +17,11 @@ import 'sign_in.dart';
 /// Widgets listen to it to switch between the login screen and the app.
 class SessionManager extends ChangeNotifier {
   SessionManager({
-    required AuthApi api,
-    required SessionStore store,
+    required this._api,
+    required this._store,
     RefreshLock refreshLock = const NoRefreshLock(),
-    DeviceIdSource deviceIds = const AndroidDeviceId(),
-  })  : _api = api,
-        _store = store,
-        _lock = refreshLock,
-        _deviceIds = deviceIds;
+    this._deviceIds = const AndroidDeviceId(),
+  })  : _lock = refreshLock;
 
   final AuthApi _api;
   final SessionStore _store;
@@ -81,7 +78,9 @@ class SessionManager extends ChangeNotifier {
       password: password,
       deviceId: deviceId,
     );
-    if (!session.isCollector) throw const NotCollectorException();
+    if (!session.isCollector) {
+      throw const NotCollectorException();
+    }
     await _store.save(session);
     _session = session;
     _endedByServer = false;
@@ -128,13 +127,17 @@ class SessionManager extends ChangeNotifier {
 
   Future<String> _refresh() async {
     final current = _session;
-    if (current == null) throw const ApiException(ApiFailure.unauthorized);
+    if (current == null) {
+      throw const ApiException(ApiFailure.unauthorized);
+    }
     return _lock.run(() async {
       final stored = await _readStored(fallback: current);
       if (!identical(_session, current)) {
         // Signed out or in again while waiting for the lock.
         final now = _session;
-        if (now == null) throw const ApiException(ApiFailure.unauthorized);
+        if (now == null) {
+          throw const ApiException(ApiFailure.unauthorized);
+        }
         return now.accessToken;
       }
       if (stored == null) {
@@ -181,7 +184,9 @@ class SessionManager extends ChangeNotifier {
         deviceId: session.deviceId,
       );
     } on ApiException catch (e) {
-      if (e.failure != ApiFailure.network) rethrow;
+      if (e.failure != ApiFailure.network) {
+        rethrow;
+      }
       return _api.refreshTokens(
         session.refreshToken,
         deviceId: session.deviceId,

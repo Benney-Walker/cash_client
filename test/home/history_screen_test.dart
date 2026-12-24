@@ -1,7 +1,6 @@
 import 'dart:convert';
 
-import 'package:cash_client/common/glass_card.dart';
-import 'package:cash_client/common/gradient_wash.dart';
+import 'package:cash_client/common/brand_header.dart';
 import 'package:cash_client/home/history_screen.dart';
 import 'package:cash_client/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -44,8 +43,10 @@ void main() {
     submissions = [];
     online = true;
     backend = FakeCollectorBackend((request) {
-      if (!online) throw http.ClientException('offline');
-      if (request.url.path.endsWith('/collector/v1/submissions')) {
+      if (!online) {
+        throw http.ClientException('offline');
+      }
+      if (request.url.path.endsWith('/collectors/me/submissions')) {
         return http.Response(submissionsPage(submissions), 200);
       }
       final date = request.url.queryParameters['date']!;
@@ -89,7 +90,7 @@ void main() {
   ChoiceChip chip(WidgetTester tester, HistoryFilter filter) =>
       tester.widget(find.byKey(Key('history.filter.${filter.name}')));
 
-  testWidgets("the day, its count and total sit on a glass strip in the wash",
+  testWidgets('the title, day, count and total sit in the header band',
       (tester) async {
     days['2026-11-24'] = [payment('a'), payment('b', amount: 20.5)];
     await pumpHistory(tester);
@@ -97,7 +98,7 @@ void main() {
     for (final key in ['history.day', 'history.count', 'history.total']) {
       expect(
         find.descendant(
-          of: find.byType(GlassCard),
+          of: find.byType(BrandHeader),
           matching: find.byKey(Key(key)),
         ),
         findsOneWidget,
@@ -105,7 +106,7 @@ void main() {
     }
     expect(
       find.descendant(
-        of: find.byType(GradientWash),
+        of: find.byType(BrandHeader),
         matching: find.text('History'),
       ),
       findsOneWidget,

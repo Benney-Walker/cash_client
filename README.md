@@ -8,8 +8,10 @@ The app is a client of the `bankingbackend` Spring Boot API. It holds no busines
 
 | Area | State |
 |---|---|
-| Light and dark theme (Indigo Aurora palette, lighter gradient tints, Inter font) | Done |
-| Redesign with the lighter tints (12 Nov 2026) | Done for every screen: sign-in, Home, History and Settings |
+| Light and dark theme (yellow, black and white, Inter font; replaced Indigo Aurora 15 Dec 2026) | Done |
+| Redesign in yellow, black and white (chosen 14–15 Dec 2026, project doc "Mobile Redesign — Screen Choices") | Done for all 13 screens; analyzed, tested and built by CI |
+| Backend paths under `/api/v1` and the new error body (bankingbackend master, 22 Dec 2026) | Done |
+| Device setup on the company backend's approved paths (its branch D, not merged yet) | Done in the app; works once that branch is merged |
 | Home screen layout and bottom bar (Home, History, Settings) | Done. Record deposit and Submit work; today's totals and the 5 latest payments are live (design T1, 24 Nov 2026) |
 | Settings: profile, theme choice (system / light / dark), app version and sign-out | Done |
 | Sign-in (collectors only) and sign-out | Done. Tokens kept in secure storage |
@@ -22,12 +24,14 @@ The app is a client of the `bankingbackend` Spring Boot API. It holds no busines
 | Location tracking | Done (designs L1 and H-B, 24 Nov 2026): a point every 5 minutes while signed in, even with the app closed, and one with each payment; sent before payments (backend D34) |
 | Transaction history | Done (design Y1 with the day switcher Y-A, 24 Nov 2026): the last 7 days' payments from the server, with each day's submission |
 | Daily cash submission and session ending | Done (backend PR #14, decision D35). No rejection step: the approver records the cash counted |
+| One app for many credit unions | Done (design M1, 4 Dec 2026): set up once with the credit union's code; the signed config gives its name and backend. Waiting for the company backend's production address and public key |
 
 ## Requirements
 
 - Flutter SDK with Dart `^3.12.0` (see `pubspec.yaml`)
 - Android SDK for device builds. Android package: `com.bynexlabs.cash_client`. Minimum Android 7.0 (API 24), required by `shared_preferences` (`flutter_secure_storage` needs 6.0)
-- The database (`cash_client.db`) is at version 5: member list (1), outbox (2), shared locks (3), outbox correction times (4), location points (5)
+- Each credit union has its own database on the phone, `cash_client_<creditUnionId>.db`, at version 5: member list (1), outbox (2), shared locks (3), outbox correction times (4), location points (5). The first credit union set up takes over the old `cash_client.db`
+- Credit union setup: `cryptography` (Ed25519, pure Dart) checks the company backend's signed config
 - Location: `geolocator` and `battery_plus`. The app asks for location "while using the app" only; a foreground service (with its notification) keeps the readings going while the app is closed. Google Play asks apps that use location in a foreground service to fill in a declaration and show a prominent disclosure (the L1 screen) before asking
 - Android builds use core library desugaring (`android/app/build.gradle.kts`), which `flutter_local_notifications` needs
 - A running `bankingbackend` with backend PR #14 at `0a3a68b` or later (23 Nov 2026): device ID at sign-in, payments final on arrival with `createdAt`/`updatedAt`, rotating refresh tokens, logout and the daily submission. Older backends don't accept what this app sends
@@ -36,31 +40,52 @@ The app is a client of the `bankingbackend` Spring Boot API. It holds no busines
 
 ```bash
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+flutter run                                                        # normal: set up with a code
+flutter run --dart-define=COMPANY_BACKEND_URL=http://10.0.2.2:8080 # against a local company backend
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080        # straight at one credit union's backend, no setup
 flutter test
 flutter analyze
 ```
 
-`API_BASE_URL` is the backend's address, set at build time. `10.0.2.2` is how the Android emulator reaches the computer it runs on; use the computer's LAN address for a real phone. Without it, sign-in shows a "no server address" message instead of calling anything.
+**CI:** every push and pull request runs `.github/workflows/build.yml` on GitHub Actions (Flutter 3.44.0, JDK 17): `flutter pub get`, `flutter analyze` (infos count too), `flutter test` and `flutter build apk --debug`. A red run means the branch doesn't build or a test fails; the log names the file and line. Nothing is signed or deployed.
+
+Normal builds get the credit union's backend from the signed config (see "Credit union setup"). The company backend's address and public key are in the source (`lib/provisioning/company_backend.dart` and `config_signing_key.dart`); `COMPANY_BACKEND_URL` overrides the address for local testing, and the key must match the company backend you use. `API_BASE_URL` is for developers only: it skips setup and talks straight to that backend, using the old `cash_client.db`. `10.0.2.2` is how the Android emulator reaches the computer it runs on; use the computer's LAN address for a real phone.
 
 Debug builds may use plain `http` so a local backend works. Release builds use Android's default, which allows only `https`.
 
 `test/theme/app_theme_test.dart` checks every text/background colour pairing in both modes against WCAG AA (4.5:1), plus the input outline (3:1) and the 48dp touch target. If you change a colour and a test fails, the colour is the problem, not the test.
 
+## Code layout
+
+One type per file (owner rule): every class, enum, mixin and interface has its own file, with nothing nested. Where a screen or model has helpers, they are `part` files of it (`part of 'home_screen.dart';`, named `home_screen_today_card.dart` and so on), so private helpers stay private to that screen and its imports stay in one place. Every `if`, `for` and `while` body has braces.
+
+## Credit union setup
+
+Each credit union has its own backend; every credit union uses this app (project doc "New feature", owner decisions 4 Dec 2026). Code in `lib/provisioning/` and `lib/app/`.
+
+- **First launch**: the app makes its own ID (a UUID, kept for good) and reads the phone's ID. With no config it shows **Set up this phone**, design M1 laid out like sign-in (14 Dec 2026): the header band, then the setup code the credit union was given (typed as `K7MQ-3XWP-9HDA`; case, spaces and dashes don't matter) and the warning that the phone will only work with that credit union and only Bynex Labs can change it.
+- **Setup refused because the credit union is deactivated** (`403 CREDIT_UNION_INACTIVE`): "This credit union's access is suspended. Contact Bynex Labs."
+- **Set up**: the app registers with the company backend (`POST /api/v1/device-registrations` with the app ID, the phone's ID, its maker and model as `deviceName`, e.g. "samsung SM-A155F", and `ANDROID`; the token is kept in memory), then sends the code (`POST /api/v1/device-activations`). An expired token (401) is renewed and the code sent again once. Until the company backend sends specific error codes, answers are told apart by status (company backend session log, Part C.1.3): wrong code (400), credit union not active (403), phone already set up for another credit union (409; only Bynex Labs can release it), can't reach the setup server (5xx or no connection). These are the approved device paths (Ben, 23 Dec 2026), in the company backend's master since its PR #1 was merged (24 Dec; checked: same paths, bodies and statuses). A config may also carry `passwordResetUrl` (company backend PR #2); the app's check ignores claims it doesn't use, and the app doesn't read it yet.
+- **Signed config**: the answer is a compact JWS signed with Ed25519. The app checks it against the public key in the build before keeping it and at every start: algorithm `EdDSA` only, the key ID, the signature, issuer `bynexlabs`, version 1, and that it was issued to this app ID and this phone's ID. The backend address must be `https` (plain `http` only in debug builds). A config that fails is deleted and setup shown again.
+- **Storage** (owner decision): the app ID, the config exactly as received and a copy of the phone's ID (for the background sync, which can't read it) are in Android's secure storage, next to the sign-in session. Uninstalling removes them; setting up again with the same credit union's code gives a fresh config.
+- **Using it**: sign-in, every API call and the background sync use the config's backend. The credit union's name shows on sign-in (under "Cash Client") and in Settings > About.
+- **Status checks** (`POST /api/v1/device-status-checks`, company backend session log Part C.1.4, `status_check_schedule.dart`): at start, when the app comes back to the foreground (skipped if one succeeded in the last 5 minutes), every 30 minutes plus a random 0–5 minutes while it's in the foreground, and from Try again on the suspended screen. One at a time; failures wait for the next moment, with nothing shown. Released (or the config refused with a 401): the collector is signed out, the config deleted, and setup shown. Not reachable: the app carries on. An updated config (the credit union's name or backend changed) is checked and used.
+- **Suspended** (company backend doc Part 3.4 and 3.7, owner decisions 5 Dec 2026): when Bynex Labs deactivates the credit union, the status check answers `SUSPENDED`, and the credit union's own backend answers every call with `403 SERVICE_SUSPENDED` (`SuspensionAwareClient` watches sign-in, refresh and every call, so it takes effect at once, even if the company backend can't be reached). The collector is signed out and the **suspended screen** (design B, "centred notice", 14 Dec 2026) shows: the app mark and the credit union's name in a slim header, a red stop icon, "This credit union's access is suspended. Contact Bynex Labs.", how many payments are waiting on the phone, and Try again. The config and app ID stay. Payments aren't marked refused; they wait and go once access is back. The app remembers the suspension, so it reopens on this screen, and the background sync skips while suspended. When the status check says `ACTIVE` again, the app returns to sign-in.
+- **Payments after a release** (owner decision): each credit union's payments, members and location points live in its own database, so a phone moved to another credit union never sends them there. They stay on the phone and go only if it's set up for that credit union again; the setup screen says how many are waiting and for which credit union.
+- **Before release**: put the company backend's production address in `CompanyBackend` and the production public key (`publicKeyRawBase64` from `GET /api/v1/config-public-key`) in `ConfigSigningKey`. Until then the setup screen says the build can't set up phones.
+
 ## Sign-in
 
-The screen is design option 2, "glass card": the pale gradient wash fills the screen, with the shield-and-lock picture, "Cash Client" and "Daily collections" at the top, the form in a frosted glass card with the gradient **Sign in** button and the "Collectors only" and "Protected" labels, and "Version … · Powered by Bynex Labs" in the bottom-right corner. The version is read from the installed app with `package_info_plus` (`lib/settings/app_info.dart`).
+The screen is design A, "big header" (14 Dec 2026): the app mark, "Cash Client" and "Daily collections", then **Sign in** and the credit union's name in the header band; on the page, the hint, Staff ID and Password (labels above the fields, Show/Hide on the password), any message, the **Sign in** button at the bottom, "Collectors only · Protected" and "Version … · Powered by Bynex Labs". The version is read from the installed app with `package_info_plus` (`lib/settings/app_info.dart`).
 
-On the glass card all text uses the panel's main text colour, and in dark mode field error messages do too. The lighter secondary tone and the error reds fall below 4.5:1 on dark-mode glass where it crosses the teal glow; the field's red border still marks an error. Field labels stay inside the fields rather than floating up onto the glass.
-
-- Calls `POST /api/auth/v1/collector-login` with `staffId`, `password` and `deviceId` (collectors have their own sign-in endpoint since 14 Nov 2026; the desktop app uses `staff-login`, which refuses collectors). The backend returns `staffName`, `roles`, `authToken` and `refreshToken`. A wrong ID or password, or an inactive account, returns 401; a valid account that isn't a collector returns 403.
+- Calls `POST /api/v1/auth/collector/login` with `staffId`, `password` and `deviceId` (collectors have their own sign-in endpoint since 14 Nov 2026; the desktop app uses `staff/login`, which refuses collectors). The backend returns `staffName`, `roles`, `authToken` and `refreshToken`. A wrong ID or password, or an inactive account, returns 401; a valid account that isn't a collector returns 403.
 - `deviceId` is the phone's own device ID, Android's `Settings.Secure.ANDROID_ID`, read through a platform channel in `MainActivity.kt` (`lib/auth/device_id.dart`). It needs no permission and survives reinstalling the app. The backend registers one phone per collector (owner decision 23 Nov 2026, D36): the first sign-in registers it, and another phone is refused (403) until the branch's agent or an administrator releases it. The ID is saved with the session and sent with every refresh, because the backend binds each session to its phone; that also lets the background sync refresh. If the phone gives no ID, sign-in says so and sends nothing.
 - A 403 shows the backend's own message: "Only collector accounts can sign in here"; "This account is registered to another phone…"; "This account is locked after 5 wrong passwords…" (backend, 24 Nov 2026); or, once the collector's day has been approved, "…You can sign in again tomorrow" (backend, 15 Nov 2026). A response without the `COLLECTOR` role points the person to the desktop app. Either way any tokens are discarded, not stored. The backend still enforces permissions on every endpoint.
 - The session (tokens, staff ID, name, roles) is stored with `flutter_secure_storage`, backed by the Android Keystore. The password is never stored. App backup is turned off so tokens never leave the phone.
 - On launch, a stored session skips sign-in, so a collector stays signed in until they sign out or the backend ends the session.
-- Signing out forgets the tokens on the phone at once, then calls `POST /api/auth/v1/logout` with the refresh token, so the backend ends the session and its tokens stop working (always 204). If that call can't get through, the session on the server runs out when its refresh token expires. Token lifetimes are set by the backend's `JWT_ACCESS_EXPIRATION` and `JWT_REFRESH_EXPIRATION`.
+- Signing out forgets the tokens on the phone at once, then calls `POST /api/v1/auth/logout` with the refresh token, so the backend ends the session and its tokens stop working (always 204). If that call can't get through, the session on the server runs out when its refresh token expires. Token lifetimes are set by the backend's `JWT_ACCESS_EXPIRATION` and `JWT_REFRESH_EXPIRATION`.
 
-- Password reset: the backend has a three-step reset (`/api/auth/v1/password-reset/request-code`, `confirm-code`, `new-password`), but it isn't in the collector app for now (owner decision, 13 Nov 2026).
+- Password reset: the backend has a three-step reset (`/api/v1/auth/password-reset-codes`, `password-reset-tokens`, `password`), but it isn't in the collector app for now (owner decision, 13 Nov 2026).
 
 Code: `lib/auth/` (`auth_api.dart`, `session_manager.dart`, `session_store.dart`, `login_screen.dart`, and the sign-in messages in `sign_in.dart`), the error mapping in `lib/api/api_exception.dart`, and the sign-in/home switch in `lib/main.dart`.
 
@@ -69,7 +94,7 @@ Code: `lib/auth/` (`auth_api.dart`, `session_manager.dart`, `session_store.dart`
 Calls to protected endpoints go through `AuthenticatedClient` (`lib/api/authenticated_client.dart`). Future features use it instead of a plain `http.Client`.
 
 - It adds `Authorization: Bearer <access token>` to every request.
-- On a 401 it calls `POST /api/auth/v1/refresh-collector-token` with `{"refreshToken": …}`, saves both new tokens and replays the request once, body included. That endpoint accepts only collector refresh tokens. Requests that hit a 401 at the same moment share one refresh call.
+- On a 401 it calls `POST /api/v1/auth/collector/refresh` with `{"refreshToken": …}`, saves both new tokens and replays the request once, body included. That endpoint accepts only collector refresh tokens. Requests that hit a 401 at the same moment share one refresh call.
 - The saved `deviceId` goes with every refresh; a different or missing one gets a 401 for a session bound to a phone. Sessions saved by builds before 24 Nov 2026 have no ID and refresh without one.
 - Refresh tokens rotate (backend PR #14, 15 Nov 2026): the response is `{ "authToken", "refreshToken" }` and the refresh token sent is used up. The access token must have the shape of the backend's signed JWTs (three dot-separated parts) and the refresh token must be present; anything else, such as a proxy error page, is an unexpected response and nothing is saved.
 - Spending a used refresh token again ends the whole session on the backend, so the app is careful never to:
@@ -84,31 +109,31 @@ Calls to protected endpoints go through `AuthenticatedClient` (`lib/api/authenti
 
 After sign-in, a bottom bar switches between Home, History and Settings (`lib/home/home_shell.dart`). The tabs stay alive, so switching keeps each tab's scroll position.
 
-Home (`lib/home/home_screen.dart`) keeps design A's layout, restyled as design H1, "wash header" (12 Nov 2026):
+Home (`lib/home/home_screen.dart`) is design B, "today card and action tiles" (14 Dec 2026):
 
-- The pale gradient wash across the top, running under the status bar, with rounded bottom corners. On it: a greeting for the time of day and the collector's name, shown in normal case (the backend sends it in upper case).
-- Today's collections on a glass card inside the wash (design T1, 24 Nov 2026): the total, savings and shares, "14 payments · 2 on this phone", and, when the server couldn't be reached, "Updated 10:44 · offline". All text on the glass uses the panel's main text colour, as on sign-in.
-- An **Outbox** row on the plain page, only when payments are waiting on the phone or were refused: "3 waiting · 1 refused", opening the Outbox (design R2, 15 Nov 2026).
-- On the plain page below: **Record deposit** (the screen's one gradient button) full width, with **Submit today's collections** beneath it. Design A had a **Withdrawal** button beside Record deposit; it was removed with collector withdrawal requests (owner decision, 15 Nov 2026).
+- The header band, running under the status bar: a greeting for the time of day and the collector's name, shown in normal case (the backend sends it in upper case).
+- Today's collections on a grey card (design T1, 24 Nov 2026): the total, Savings and Shares tiles side by side, "14 payments · 2 on this phone", and, when the server couldn't be reached, "Updated 10:44 · offline".
+- Two square tiles: **Record deposit** (the screen's one main button) and **Submit today**. (Collector withdrawal requests were removed, owner decision 15 Nov 2026.)
+- Under them, an **Outbox** row, only when payments are waiting on the phone or were refused: "3 waiting · 1 refused", opening the Outbox (design R2, 15 Nov 2026).
 - **Recent**: the 5 latest payments, newest first, with **See all** opening the History tab. Each row shows the member's initials and name, Savings or Shares, the account number and the time, the amount, and where it stands: "Can correct · 4:12" or "Sends when online" (on the phone; tapping opens the Outbox), Refused, Completed or Failed.
 
-While location is off or not allowed, **Record deposit** becomes **Turn on location to record**, with "Location is off. Payments can't be recorded." beneath it (design H-B, 24 Nov 2026; see Location tracking).
+While location is off or not allowed, the **Record deposit** tile becomes **Turn on location to record**, with "Location is off. Payments can't be recorded." beneath it (design H-B, 24 Nov 2026; see Location tracking).
 
-**Record deposit** opens the payment flow (below), and **Submit today's collections** the Submit today screen (see Submitting the day). Once the day is submitted, Record deposit says no more payments can be recorded until it's approved, with a View link back to the submission.
+**Record deposit** opens the payment flow (below), and **Submit today** the Submit today screen (see Submitting the day). Once the day is submitted, Record deposit says no more payments can be recorded until it's approved, with a View link back to the submission.
 
 Today's figures (`lib/home/today.dart`, owner decisions 24 Nov 2026):
 
-- They're the server's day summary (`GET /api/collector/v1/payments`) **plus the payments still on the phone**, because that cash is already collected and it's what Submit hands in. A payment both lists is counted once. Refused payments show in the list but aren't counted: the server didn't take them. Failed payments count in the number but not the money, as on the server.
+- They're the server's day summary (`GET /api/v1/collectors/me/payments`) **plus the payments still on the phone**, because that cash is already collected and it's what Submit hands in. A payment both lists is counted once. Refused payments show in the list but aren't counted: the server didn't take them. Failed payments count in the number but not the money, as on the server.
 - Downloaded when home opens, after every sync that sent a payment (or that got through after a failed download), and on pull-down, which syncs first.
 - Each download is saved on the phone (`sync_meta`). Offline, the one from today is used with "Updated 10:44 · offline"; with none, only the phone's payments count ("Only payments on this phone · offline"). A server error says "couldn't update" instead.
 - Only today's payments, by the phone's recording time (Accra time, which is UTC). Cleared at sign-out and when the session ends.
 
-History (`lib/home/history_screen.dart`), design Y1, "wash header" (12 Nov 2026), with the day switcher Y-A (owner decisions, 24 Nov 2026):
+History (`lib/home/history_screen.dart`), design Y1 with the day switcher Y-A (owner decisions, 24 Nov 2026), laid out as design A, "day switcher in the header" (14 Dec 2026):
 
-- The same wash header as home (`lib/common/wash_header.dart`), with the title and a glass strip: arrows to step between **today and the 6 days before it** (7 days in all, owner decision), "Today · Tue 24 Nov", and that day's payment count and total.
-- Filter chips on the plain page: All, Deposits, Shares (Withdrawals was dropped with collector withdrawal requests, 15 Nov 2026). A filter narrows the list, the count and the total. The selected chip uses the soft indigo pill (set in the theme's `chipTheme`).
-- The day's payments as the server has them (`GET /api/collector/v1/payments?date=`), newest first, in the same rows as home's Recent; failed ones show the server's reason. **Payments still on the phone aren't in History** (owner decision, 15 Nov 2026, confirmed 24 Nov): home and the Outbox show them.
-- Under them, the day's submission if there was one (`GET /api/collector/v1/submissions`, the latest ten): "Waiting for approval" with the cash to hand in, or "Approved 17:40" with the cash counted.
+- The header band with the title and round arrows to step between **today and the 6 days before it** (7 days in all, owner decision) around "Today · Tue 24 Nov" and that day's total and payment count.
+- Filter pills: All, Deposits, Shares (Withdrawals was dropped with collector withdrawal requests, 15 Nov 2026). A filter narrows the list, the count and the total. The selected pill is in the main-button colours (the theme's `chipTheme`).
+- The day's payments as the server has them (`GET /api/v1/collectors/me/payments?date=`), newest first, in the same rows as home's Recent; failed ones show the server's reason. **Payments still on the phone aren't in History** (owner decision, 15 Nov 2026, confirmed 24 Nov): home and the Outbox show them.
+- Above them, on a grey card, the day's submission if there was one (`GET /api/v1/collectors/me/submissions`, the latest ten): "Waiting for approval" with the cash to hand in, or "Approved 17:40" with the cash counted.
 - A day is downloaded the first time it's shown and kept while signed in; opening the tab downloads the shown day again, and pulling down refreshes it. Offline, it says so with **Try again**. Nothing is saved on the phone, so History is gone once the session ends (approval ends it).
 
 If the session ends while a screen is open on top of the tabs (such as the payment screens), the app closes it and goes back to sign-in.
@@ -117,8 +142,8 @@ If the session ends while a screen is open on top of the tabs (such as the payme
 
 Design P1, "two screens" (15 Nov 2026), in `lib/collector/`. Collectors record two kinds of payment, matching the backend's `CollectorPaymentType`: a **savings deposit** (into the member's savings account) and a **share purchase** (into their shares account).
 
-1. **Choose member** (`member_picker_screen.dart`). The branch member list from `GET /api/collector/v1/members`: names and savings/shares account numbers only, never other member details. Search by name or account number. When two members share a name, their account numbers show so they can be told apart.
-2. **Record payment** (`record_payment_screen.dart`). Savings or Shares (only the types the member has an account for), the account number, the amount in GH₵ and an optional note (up to 500 characters). Amounts are cedis and pesewas, 2 decimal places (owner decision, 15 Nov 2026), up to GH₵ 999,999,999.99.
+1. **Choose member** (`member_picker_screen.dart`), design B (14 Dec 2026). The branch member list from `GET /api/v1/collectors/me/members`: names and savings/shares account numbers only, never other member details. The search box (name or account number) sits in the header band; each row shows the member's initials, name and a chip per account ("Savings 1002345678"), which also tells apart members with the same name.
+2. **Record payment** (`record_payment_screen.dart`), design B (14 Dec 2026). The member in the header; "Savings deposit" or "Share purchase" as cards with their account numbers (only the types the member has an account for), the amount in GH₵, large in the middle, and an optional note (up to 500 characters). Amounts are cedis and pesewas, 2 decimal places (owner decision, 15 Nov 2026), up to GH₵ 999,999,999.99.
 3. **Confirm payment** (`confirm_payment_screen.dart`). Member, account and amount are checked before the payment is kept; only this screen records it. Edit goes back. **Record payment** first takes the payment's location point (see Location tracking); if there's no location to be had, the payment isn't saved and the screen says why.
 4. **Saved on this phone** (`payment_saved_screen.dart`), design C1 (24 Nov 2026). Every payment is held on the phone for **5 minutes** (owner decision, 23 Nov 2026), shown as "Can correct · 4:12". **Correct** reopens the Record payment form filled in, titled "Correct payment", where the collector changes the amount or moves it to the member's other account (savings or shares). The note can't change, the 5 minutes don't restart, and there's no cancelling (owner decisions, 24 Nov 2026). After the 5 minutes it's sent once there's a connection; when the server has it, the chip says **Sent**. Done (or back) goes home, never to the confirm screen.
 
@@ -126,7 +151,7 @@ Corrections (`correct_payment.dart`): the member's accounts come from the branch
 
 Sending (`collector_api.dart`, from the sync):
 
-- `POST /api/collector/v1/payments` with `idempotencyKey`, `type` (SAVINGS or SHARES), `accountNumber`, `amount`, optional `description`, and the phone's `createdAt` (when it was recorded) and `updatedAt` (its last correction, the same if never corrected), through the authenticated client. The backend applies it on arrival: `COMPLETED`, or `FAILED` if the account was frozen meanwhile (backend, 23 Nov 2026). The phone's `createdAt` decides the collector's day.
+- `POST /api/v1/collectors/me/payments` with `idempotencyKey`, `type` (SAVINGS or SHARES), `accountNumber`, `amount`, optional `description`, and the phone's `createdAt` (when it was recorded) and `updatedAt` (its last correction, the same if never corrected), through the authenticated client. The backend applies it on arrival: `COMPLETED`, or `FAILED` if the account was frozen meanwhile (backend, 23 Nov 2026). The phone's `createdAt` decides the collector's day. A new payment answers 201 and a resend of the same key 200 (backend PR #33, 24 Dec 2026); the app takes any 2xx as success.
 - The amount is held as whole pesewas (`lib/common/money.dart`) and written into the JSON as an exact decimal literal such as `50.50`, so it reaches the backend's `BigDecimal` without passing through a floating-point number.
 - Each payment gets a random UUID idempotency key when the confirm screen opens. Every attempt to send it uses the same key, so the backend never records it twice. A correction keeps the key: it happens before the payment is ever sent.
 - When the backend refuses a payment, it moves to the Outbox's refused list with the backend's own message, word for word, for example "This member's first deposit must be made at the office" (409), "This member isn't in your branch" (403), or an account that isn't active (409).
@@ -144,9 +169,9 @@ History (above) lists the payments the server has, by day.
 
 Design D1, "Submit screen" (16 Nov 2026), in `lib/submission/`, against backend PR #14 (decision D35, 15 Nov 2026).
 
-- **Before submitting** (`submit_day_screen.dart`): the screen first sends whatever is ready in the outbox, then loads today's totals (`GET /api/collector/v1/payments`: count, savings, shares, total) and the latest submission. It shows the total and count on a glass card, savings and shares below, and a check on the phone's payments: nothing on this phone ✓; "2 payments on this phone (GH₵ 70.00) · sent when you submit"; or refused payments, "call your admin", which opens the Outbox. (The 10-minute window check went with the backend's window, 23 Nov 2026.)
+- **Before submitting** (`submit_day_screen.dart`): the screen first sends whatever is ready in the outbox, then loads today's totals (`GET /api/v1/collectors/me/payments`: count, savings, shares, total) and the latest submission. It is design B, "total in the header" (14 Dec 2026): the total and count in the header band, savings and shares as rows below, and a check on the phone's payments as a coloured note: nothing on this phone ✓; "2 payments on this phone (GH₵ 70.00) · sent when you submit"; or refused payments, "call your admin", which opens the Outbox. (The 10-minute window check went with the backend's window, 23 Nov 2026.)
 - **Refused payments block Submit** until the admin sorts them out (owner decision, 16 Nov 2026), because the backend doesn't know about them and the submission's expected cash would leave them out. Tapping it says why instead of sending.
-- **Submitting** asks for confirmation ("You'll hand in GH₵ …", including the payments still on the phone, which "are sent first, so they can't be corrected after this"), then **sends every payment still on the phone, held ones too** (the backend asks for this, 23 Nov 2026), and only once the server has them all sends `POST /api/collector/v1/submissions`. If any couldn't be sent, nothing is submitted and the screen says so. The backend's refusals are shown word for word, for example "…You can submit after 17:50". Sending it again while waiting returns the same submission, so a retry after a lost response is safe.
+- **Submitting** asks for confirmation ("You'll hand in GH₵ …", including the payments still on the phone, which "are sent first, so they can't be corrected after this"), then **sends every payment still on the phone, held ones too** (the backend asks for this, 23 Nov 2026), and only once the server has them all sends `POST /api/v1/collectors/me/submissions`. If any couldn't be sent, nothing is submitted and the screen says so. The backend's refusals are shown word for word, for example "…You can submit after 17:50". Sending it again while waiting returns the same submission (201 the first time, 200 after, since backend PR #33), so a retry after a lost response is safe.
 - **Waiting for approval**: the same screen shows a "Waiting for approval" chip, the cash to hand in (the backend's `expectedAmount`), when it was submitted, the payment count, and any failed payments counted separately. It checks the latest submission every 30 seconds.
 - **Approval** (by the branch's agent or an administrator, with the cash counted; there's no rejection) ends all the collector's sessions at once. The next request gets a 401, the refresh is refused, and the app returns to sign-in. Signing in is refused (403) for the rest of the day, with the backend's message.
 - **The day closed on the phone** (`day_closure.dart`): the app keeps a note in `sync_meta` while a submission waits, so Record deposit can explain the day is closed instead of taking a payment offline that the server would refuse. The note is updated from the backend at sign-in and on the submit screen, and cleared when the session ends.
@@ -179,9 +204,9 @@ When it syncs (`sync_scheduler.dart`, `background_sync.dart`):
 - Only the signed-in collector's payments are sent. Signing out, or the session ending, keeps them on the phone; they go after the same collector signs in again (owner decision, 15 Nov 2026). Sign out warns when payments haven't been sent.
 - A payment created before the collector's latest submission is refused by the backend (409), so the app stops Record deposit while a submission waits (see Submitting the day).
 
-The Outbox (`outbox_screen.dart`), design R2 (15 Nov 2026):
+The Outbox (`outbox_screen.dart`), design R2 (15 Nov 2026), laid out as design B, "count tiles and cards" (14 Dec 2026): counts in the header band, then the payments as cards.
 
-- Refused payments first, with the backend's reason, when they were recorded and refused, and **Try again now**. They can't be changed or removed on the phone (owner decision, 15 Nov 2026); the admin sorts out the cause.
+- Refused payments first, as red-outlined cards with the backend's reason and when they were recorded and refused, and **Try again now** at the bottom. They can't be changed or removed on the phone (owner decision, 15 Nov 2026); the admin sorts out the cause.
 - Then the payments on the phone: "Can correct · 4:12" with **Correct** during their 5 minutes, or "Sends when online" after.
 - Tapping a refused-payment notification opens the Outbox. The notification permission (Android 13+) is asked for when the first payment is saved.
 
@@ -196,7 +221,7 @@ Backend D34 (23 Nov 2026) and owner decisions of 24 Nov 2026, in `lib/location/`
 - **Before Android's prompt**: the disclosure screen, design L1 (`location_disclosure_screen.dart`), says what's recorded, that the branch sees it with the payments, that the battery level goes with it, when it stops and that a notification shows. **Turn on location** shows Android's prompt; **Sign out** is the other way out. If the collector says no, the screen stays and says payments can't be recorded without it; if they said no for good, the button becomes **Open settings**. The screen isn't shown once the day is submitted.
 - **No recording without location** (owner decision): while location is off or not allowed, home shows **Turn on location to record** (design H-B), which shows Android's prompt, the app's settings or the phone's location switch, whichever is needed. The app notices when the collector comes back.
 - **The payment's point**: Record payment takes a fresh reading, waiting up to 20 seconds. Indoors, where there may be none, a point from the last 10 minutes is enough (owner decision); otherwise the payment isn't saved: "Can't find your location. Step outside and try again."
-- **Sending** (`location_sync.dart`): `POST /api/collector/v1/locations` with up to 500 points a call, oldest first, before any payment, on every sync, and straight after each 5-minute point when online. Offline points wait on the phone (`location_points` table) and go with the next sync, in the app or the background one. The backend stores a point sent twice only once. A point it rejects as invalid (400, such as a phone time in the future) is dropped so it can't block the rest; any other refusal keeps them all. Sent points are kept a day, only so the app knows when it last had a location.
+- **Sending** (`location_sync.dart`): `POST /api/v1/collectors/me/locations` with up to 500 points a call, oldest first, before any payment, on every sync, and straight after each 5-minute point when online. Offline points wait on the phone (`location_points` table) and go with the next sync, in the app or the background one. The backend stores a point sent twice only once. A point it rejects as invalid (400, such as a phone time in the future) is dropped so it can't block the rest; any other refusal keeps them all. Sent points are kept a day, only so the app knows when it last had a location.
 - Points belong to the collector who was signed in, and like payments they're kept through a sign-out until that collector signs in again.
 - The office sees each collector's trail for a day with the payments on it (backend, administrators and the branch's agents); the backend keeps points 90 days.
 
@@ -204,23 +229,25 @@ The geolocator and battery code isn't covered by tests (it needs a phone); the t
 
 ## Settings
 
-The Settings tab (`lib/settings/`), design S1, "profile header" (12 Nov 2026):
+The Settings tab (`lib/settings/`), design A, "profile in the header" (14 Dec 2026):
 
-- **Profile:** the same wash header as home and history, with the collector's initials (on the button gradient, like the desktop app's "CC" mark), name and "Staff ID … · Collector" on a glass card.
+- **Profile:** in the header band, the collector's initials (in the mark colours, like the "CC" mark), name and "Staff ID … · Collector".
 - **Appearance:** System (follow the phone, the default), Light or Dark. The change applies straight away and is saved on the phone with `shared_preferences`, then read before the first frame at launch so the app doesn't flash the wrong theme. It's a phone setting, not tied to the collector, so it stays after sign-out.
 - **About:** the installed app version, read with `package_info_plus` (the same value as the sign-in screen's corner).
-- **Sign out**, outlined. The screen has no primary action, so no gradient button.
+- **Sign out**, outlined in red. The screen has no main action, so no main button.
 
 ## Theme
 
 Code lives in `lib/theme/`:
 
-- `app_colors.dart`: the raw palette. Widgets shouldn't use it directly.
-- `app_theme.dart`: `AppTheme.light` and `AppTheme.dark`, plus button, card and input styling.
-- `app_status_colors.dart`: `AppStatusColors.of(context)` for status colours and the hero gradient, which have no place in Material's `ColorScheme`.
-- `app_gradients.dart`: `AppGradients.of(context)` for the lighter gradient tints shared with the desktop app (12 Nov 2026): the pale wash and its glows, the illustration gradient, glass fill and border, page glows, and the primary button gradient. The values in `app_colors.dart` are an identical copy of the desktop app's; change both or neither.
+- `app_colors.dart`: the raw palette (yellow #FFCC00, black #111111, white, greys, status colours). Widgets shouldn't use it directly.
+- `app_theme.dart`: `AppTheme.light` and `AppTheme.dark`, plus button, field, switch, pill, bottom bar and app bar styling.
+- `app_brand.dart`: `AppBrand.of(context)` for the header band (yellow in light mode, black with a thin yellow line in dark mode), the "CC" mark colours and the soft yellow note.
+- `app_status_colors.dart`: `AppStatusColors.of(context)` for status colours, which have no place in Material's `ColorScheme`.
 
-Shared pieces built on them, in `lib/common/`: `GradientButton` (every primary button; it also takes a `padding` override, the one difference from the desktop app's copy), `GradientWash` (the pale wash with glows, full-screen or as a header), `GlassCard` (frosted card) and `GlassLabel` (frosted pill). The older deep hero gradient in `AppStatusColors` is no longer used on any screen; it's kept for now in case a later screen, such as a receipt, wants it.
+Shared pieces built on them, in `lib/common/`: `BrandHeader` (the header band, under the status bar), `ScreenHeader` (back, title, subtitle and anything below them in the band), `PrimaryButton` (the main button: black in light mode, yellow in dark mode), `QuietCard` (flat grey panel), `AppMark` ("CC" tile), `InfoNote` (soft yellow or red note with an icon), `InitialsAvatar` and `MemberHeaderLine`. No gradients, glass or decorative shadows. The chosen designs and every colour are in the project doc "Mobile Redesign — Screen Choices" and on the design canvas it links.
+
+App name and icon: "Cash Client" under the icon (24 Dec 2026, as the desktop app), and a yellow map pin with the cedi sign, standing on a small ring, on black (chosen 15 Dec 2026). It is an adaptive icon with a themed (monochrome) layer for Android 13+, plus round PNGs for older launchers. The splash screen shows it in the middle of the page colour. The source artwork, the 512 px store icon and how to regenerate everything are in `assets/icon/README.md`.
 
 Font: Inter, bundled in `assets/fonts/inter/` (licence in `OFL.txt` there), so the app matches the desktop app on every phone.
 
@@ -229,9 +256,11 @@ Surface roles, used the same way in both modes:
 | Role | Use |
 |---|---|
 | `colorScheme.surface` | Page background |
-| `colorScheme.surfaceContainerLow` | Cards |
-| `colorScheme.surfaceContainerHigh` | Raised areas such as bottom sheets |
+| `colorScheme.surfaceContainerLow` | Cards on the page, the bottom bar |
+| `colorScheme.surfaceContainer` | Grey panels (`QuietCard`) |
+| `colorScheme.surfaceContainerHigh` | Chips and initials on a grey panel |
 | `colorScheme.outlineVariant` | Hairline borders |
+| `colorScheme.outline` | Text field edges (3:1, for sunlight) |
 | `colorScheme.onSurfaceVariant` | Secondary text |
 
 Status colours map to the backend's `TransactionStatus` and the app's sync state:
@@ -247,7 +276,7 @@ Design rules:
 
 - Green means success only. It's never used as a brand colour.
 - A status always shows an icon and a label, not colour alone.
-- Every primary button uses the gradient (`GradientButton`), as in the desktop app. Other gradients are only for hero surfaces such as the sign-in wash and the home header. Inputs and chips are solid.
+- Every main button is a `PrimaryButton`. Everything is flat: no gradients, glass or decorative shadows.
 - Amounts are neutral, not green or red: GH₵ with 2 decimals and tabular figures.
 - One primary button per screen.
 - A deposit shows success only after the backend confirms it.

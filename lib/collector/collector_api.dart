@@ -9,42 +9,48 @@ import '../common/money.dart';
 import '../location/location_point.dart';
 import 'collector_models.dart';
 
-/// Calls the backend's collector endpoints (`/api/collector/**`, COLLECTOR
+/// Calls the backend's collector endpoints (`/api/v1/collectors/me/**`, COLLECTOR
 /// only). [client] should be the app's `AuthenticatedClient`, which adds the
 /// token and refreshes it when it expires.
 class CollectorApi {
+  static const _firstSuccessStatus = 200;
+  static const _firstRedirectStatus = 300;
+
   CollectorApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   final String _baseUrl;
   final http.Client _client;
   final Duration timeout;
 
-  /// `GET /api/collector/v1/members`: active members in the collector's
+  /// `GET /api/v1/collectors/me/members`: active members in the collector's
   /// branch with their savings and shares accounts.
   Future<List<CollectorMember>> fetchMembers() async {
     final response = await _send(
       () => _client.get(
-        apiUri(_baseUrl, '/api/collector/v1/members'),
+        apiUri(_baseUrl, '/api/v1/collectors/me/members'),
         headers: const {'Accept': 'application/json'},
       ),
     );
     final json = _decode(response.body);
-    if (json is! List) throw _unexpected();
+    if (json is! List) {
+      throw _unexpected();
+    }
     final members = <CollectorMember>[];
     for (final entry in json) {
       final member = CollectorMember.fromJson(entry);
-      if (member == null) throw _unexpected();
+      if (member == null) {
+        throw _unexpected();
+      }
       members.add(member);
     }
     return members;
   }
 
-  /// `POST /api/collector/v1/payments`. Applied as soon as it arrives
+  /// `POST /api/v1/collectors/me/payments`. Applied as soon as it arrives
   /// (COMPLETED or FAILED).
   ///
   /// Send the same [idempotencyKey] again to retry after a failure: if the
@@ -81,7 +87,7 @@ class CollectorApi {
         '}';
     final response = await _send(
       () => _client.post(
-        apiUri(_baseUrl, '/api/collector/v1/payments'),
+        apiUri(_baseUrl, '/api/v1/collectors/me/payments'),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -90,18 +96,20 @@ class CollectorApi {
       ),
     );
     final payment = CollectorPayment.fromJson(_decode(response.body));
-    if (payment == null) throw _unexpected();
+    if (payment == null) {
+      throw _unexpected();
+    }
     return payment;
   }
 
-  /// `GET /api/collector/v1/payments`: a day's payments with totals, today
+  /// `GET /api/v1/collectors/me/payments`: a day's payments with totals, today
   /// unless [day] is given (its date, in Accra time, which is UTC).
   Future<CollectorDaySummary> fetchDaySummary({DateTime? day}) async {
     final response = await _send(
       () => _client.get(
         apiUri(
           _baseUrl,
-          '/api/collector/v1/payments',
+          '/api/v1/collectors/me/payments',
           day == null ? null : {'date': backendDate(day)},
         ),
         headers: const {'Accept': 'application/json'},
@@ -111,7 +119,7 @@ class CollectorApi {
         (throw _unexpected());
   }
 
-  /// `POST /api/collector/v1/submissions`: closes the day (decision D35).
+  /// `POST /api/v1/collectors/me/submissions`: closes the day (decision D35).
   ///
   /// Covers every payment not yet handed in; no more payments can be
   /// recorded until it's approved. The app sends every payment on the phone
@@ -120,7 +128,7 @@ class CollectorApi {
   Future<DaySubmission> submitDay() async {
     final response = await _send(
       () => _client.post(
-        apiUri(_baseUrl, '/api/collector/v1/submissions'),
+        apiUri(_baseUrl, '/api/v1/collectors/me/submissions'),
         headers: const {'Accept': 'application/json'},
       ),
     );
@@ -128,7 +136,7 @@ class CollectorApi {
         (throw _unexpected());
   }
 
-  /// `POST /api/collector/v1/locations`: up to 500 location points (owner
+  /// `POST /api/v1/collectors/me/locations`: up to 500 location points (owner
   /// decisions 2026-11-23, D34). A point sent again is stored once, so a
   /// retry after a lost response is safe.
   Future<LocationBatchResult> sendLocations(List<LocationPoint> points) async {
@@ -151,7 +159,7 @@ class CollectorApi {
     });
     final response = await _send(
       () => _client.post(
-        apiUri(_baseUrl, '/api/collector/v1/locations'),
+        apiUri(_baseUrl, '/api/v1/collectors/me/locations'),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -162,18 +170,20 @@ class CollectorApi {
     final json = _decode(response.body);
     final stored = json is Map<String, dynamic> ? json['stored'] : null;
     final duplicates = json is Map<String, dynamic> ? json['duplicates'] : null;
-    if (stored is! int || duplicates is! int) throw _unexpected();
+    if (stored is! int || duplicates is! int) {
+      throw _unexpected();
+    }
     return LocationBatchResult(stored: stored, duplicates: duplicates);
   }
 
-  /// `GET /api/collector/v1/submissions?page=0&size=[size]`: the
+  /// `GET /api/v1/collectors/me/submissions?page=0&size=[size]`: the
   /// collector's latest submissions, newest first.
   Future<List<DaySubmission>> fetchSubmissions({int size = 10}) async {
     final response = await _send(
       () => _client.get(
         apiUri(
           _baseUrl,
-          '/api/collector/v1/submissions',
+          '/api/v1/collectors/me/submissions',
           {'page': '0', 'size': '$size'},
         ),
         headers: const {'Accept': 'application/json'},
@@ -181,21 +191,23 @@ class CollectorApi {
     );
     final json = _decode(response.body);
     final content = json is Map<String, dynamic> ? json['content'] : null;
-    if (content is! List) throw _unexpected();
+    if (content is! List) {
+      throw _unexpected();
+    }
     return [
       for (final entry in content)
         DaySubmission.fromJson(entry) ?? (throw _unexpected()),
     ];
   }
 
-  /// `GET /api/collector/v1/submissions?page=0&size=1`: the collector's
+  /// `GET /api/v1/collectors/me/submissions?page=0&size=1`: the collector's
   /// latest submission, or null if they've never submitted.
   Future<DaySubmission?> fetchLatestSubmission() async {
     final response = await _send(
       () => _client.get(
         apiUri(
           _baseUrl,
-          '/api/collector/v1/submissions',
+          '/api/v1/collectors/me/submissions',
           const {'page': '0', 'size': '1'},
         ),
         headers: const {'Accept': 'application/json'},
@@ -203,14 +215,22 @@ class CollectorApi {
     );
     final json = _decode(response.body);
     final content = json is Map<String, dynamic> ? json['content'] : null;
-    if (content is! List) throw _unexpected();
-    if (content.isEmpty) return null;
+    if (content is! List) {
+      throw _unexpected();
+    }
+    if (content.isEmpty) {
+      return null;
+    }
     return DaySubmission.fromJson(content.first) ?? (throw _unexpected());
   }
 
-  /// Runs a request and turns transport problems and non-200 answers into
-  /// [ApiException]s. `AuthenticatedClient` throws its own [ApiException]
-  /// when the session has ended; that passes straight through.
+  /// Runs a request and turns transport problems and answers outside 2xx
+  /// into [ApiException]s. `AuthenticatedClient` throws its own
+  /// [ApiException] when the session has ended; that passes straight
+  /// through.
+  ///
+  /// Any 2xx is success: a new payment or submission answers 201 and a
+  /// resend 200 (backend PR #33, "Create and Change Answers", 24 Dec 2026).
   Future<http.Response> _send(Future<http.Response> Function() request) async {
     final http.Response response;
     try {
@@ -220,11 +240,14 @@ class CollectorApi {
     } on http.ClientException {
       throw const ApiException(ApiFailure.network);
     }
-    if (response.statusCode != 200) {
+    if (!_isSuccess(response.statusCode)) {
       throw ApiException.fromResponse(response.statusCode, response.body);
     }
     return response;
   }
+
+  static bool _isSuccess(int statusCode) =>
+      statusCode >= _firstSuccessStatus && statusCode < _firstRedirectStatus;
 
   static Object? _decode(String body) {
     try {
@@ -264,7 +287,9 @@ String backendDate(DateTime day) {
 /// fault, an ended session). Sending it again unchanged would get the same
 /// answer until someone at the office fixes the cause.
 bool isRefusal(Object error) {
-  if (error is! ApiException) return false;
+  if (error is! ApiException) {
+    return false;
+  }
   return switch (error.failure) {
     ApiFailure.validation ||
     ApiFailure.forbidden ||
@@ -276,6 +301,9 @@ bool isRefusal(Object error) {
     _ => false,
   };
 }
+
+const _suspendedMessage =
+    "This credit union's access is suspended. Contact Bynex Labs.";
 
 /// What to tell the collector when a collector request fails. The backend's
 /// own messages for refused payments are written for people ("This
@@ -292,6 +320,7 @@ String collectorErrorMessage(Object error, {required String networkMessage}) {
         error.message ?? "The server didn't accept this. Check and try again.",
       ApiFailure.unauthorized =>
         'Your session has ended. Sign in again to continue.',
+      ApiFailure.serviceSuspended => _suspendedMessage,
       ApiFailure.server =>
         'The server had a problem. Try again in a few minutes.',
       ApiFailure.notConfigured =>

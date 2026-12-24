@@ -1,3 +1,4 @@
+import 'package:cash_client/theme/app_brand.dart';
 import 'package:cash_client/theme/app_status_colors.dart';
 import 'package:cash_client/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +29,7 @@ void main() {
     final theme = entry.value;
     final s = theme.colorScheme;
     final status = theme.extension<AppStatusColors>();
+    final brand = theme.extension<AppBrand>();
 
     group('$mode theme', () {
       test('has the expected brightness and status colours', () {
@@ -36,6 +38,7 @@ void main() {
           mode == 'light' ? Brightness.light : Brightness.dark,
         );
         expect(status, isNotNull);
+        expect(brand, isNotNull);
       });
 
       final textPairs = <String, (Color, Color)>{
@@ -62,6 +65,11 @@ void main() {
         'warning chip': (status.warning, status.warningContainer),
         'danger chip': (status.danger, status.dangerContainer),
         'neutral chip': (status.neutral, status.neutralContainer),
+        'text on header': (brand!.onHeader, brand.header),
+        'subtle text on header': (brand.onHeaderSubtle, brand.header),
+        'app mark': (brand.onMark, brand.mark),
+        'note text': (brand.onNote, brand.note),
+        'hint text in a field': (s.onSurfaceVariant, s.surfaceContainerLow),
       };
 
       for (final pair in textPairs.entries) {
@@ -70,20 +78,6 @@ void main() {
           expect(contrastRatio(fg, bg), greaterThanOrEqualTo(minTextContrast));
         });
       }
-
-      // Text sits on every part of the hero gradient, so check each stop.
-      test('hero text is readable across the whole gradient', () {
-        for (final stop in status!.heroGradient.colors) {
-          expect(
-            contrastRatio(status.onHero, stop),
-            greaterThanOrEqualTo(minTextContrast),
-          );
-          expect(
-            contrastRatio(status.onHeroSecondary, stop),
-            greaterThanOrEqualTo(minTextContrast),
-          );
-        }
-      });
 
       test('input outline is visible on a card', () {
         expect(
@@ -105,4 +99,16 @@ void main() {
       });
     });
   }
+
+  test('switching theme mode blends without errors', () {
+    final end = AppBrand.light.lerp(AppBrand.dark, 1);
+    expect(end.header, AppBrand.dark.header);
+    expect(end.headerRule, AppBrand.dark.headerRule);
+    expect(AppBrand.light.lerp(AppBrand.dark, 0).headerRule, isNull);
+  });
+
+  test('the theme uses the bundled Inter font', () {
+    expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
+    expect(AppTheme.dark.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
+  });
 }

@@ -14,12 +14,10 @@ import 'outbox_store.dart';
 /// back to the foreground.
 class Outbox extends ChangeNotifier {
   Outbox({
-    required OutboxStore store,
-    required String? Function() staffId,
+    required this._store,
+    required this._staffId,
     DateTime Function()? now,
-  })  : _store = store,
-        _staffId = staffId,
-        _now = now ?? DateTime.now;
+  })  : _now = now ?? DateTime.now;
 
   final OutboxStore _store;
   final String? Function() _staffId;
@@ -49,7 +47,9 @@ class Outbox extends ChangeNotifier {
   /// The payment with [idempotencyKey], or null once it's been sent.
   OutboxPayment? find(String idempotencyKey) {
     for (final p in _items) {
-      if (p.idempotencyKey == idempotencyKey) return p;
+      if (p.idempotencyKey == idempotencyKey) {
+        return p;
+      }
     }
     return null;
   }
@@ -74,7 +74,9 @@ class Outbox extends ChangeNotifier {
     required String idempotencyKey,
   }) async {
     final staffId = _staffId();
-    if (staffId == null) throw StateError('No collector is signed in');
+    if (staffId == null) {
+      throw StateError('No collector is signed in');
+    }
     final payment = OutboxPayment(
       idempotencyKey: idempotencyKey,
       staffId: staffId,

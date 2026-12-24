@@ -49,7 +49,9 @@ void main() {
         // Stands in for the sync sending everything on the phone.
         sendAllNow: () async {
           sendAlls++;
-          if (!sendingWorks) return const SyncReport(offline: true);
+          if (!sendingWorks) {
+            return const SyncReport(offline: true);
+          }
           for (final p in List.of(box.waiting)) {
             await outboxStore.remove(p.idempotencyKey);
           }
@@ -186,7 +188,7 @@ void main() {
           409,
         );
       }
-      if (request.url.path.endsWith('/collector/v1/payments')) {
+      if (request.url.path.endsWith('/collectors/me/payments')) {
         return http.Response(daySummaryBody(), 200);
       }
       return http.Response(submissionsPage(), 200);
@@ -206,7 +208,7 @@ void main() {
   testWidgets('a submission already waiting opens in the waiting state',
       (tester) async {
     final backend = FakeCollectorBackend((request) {
-      if (request.url.path.endsWith('/collector/v1/submissions')) {
+      if (request.url.path.endsWith('/collectors/me/submissions')) {
         return http.Response(
             submissionsPage([submissionJson(expectedAmount: 500)]), 200);
       }
@@ -224,8 +226,10 @@ void main() {
       (tester) async {
     var online = false;
     final backend = FakeCollectorBackend((request) {
-      if (!online) throw http.ClientException('no connection');
-      if (request.url.path.endsWith('/collector/v1/submissions')) {
+      if (!online) {
+        throw http.ClientException('no connection');
+      }
+      if (request.url.path.endsWith('/collectors/me/submissions')) {
         return http.Response(submissionsPage(), 200);
       }
       return http.Response(daySummaryBody(), 200);

@@ -7,14 +7,7 @@ import '../api/api_exception.dart';
 import '../api/endpoint.dart';
 import 'auth_session.dart';
 
-/// What a refresh returns: a new access token, and the refresh token to use
-/// next time (the one sent is used up).
-class TokenPair {
-  const TokenPair({required this.accessToken, required this.refreshToken});
-
-  final String accessToken;
-  final String refreshToken;
-}
+part 'token_pair.dart';
 
 /// Calls the backend's public authentication endpoints. These take no
 /// bearer token, so they use a plain client rather than
@@ -37,7 +30,7 @@ class AuthApi {
   /// grace for it.
   final Duration refreshTimeout;
 
-  /// `POST /api/auth/v1/collector-login`.
+  /// `POST /api/v1/auth/collector/login`.
   ///
   /// Collectors have their own sign-in endpoint (backend, 14 Nov 2026). It
   /// takes the phone's [deviceId] (backend, 23 Nov 2026): the first sign-in
@@ -55,7 +48,7 @@ class AuthApi {
     required String deviceId,
   }) async {
     final response = await _post(
-      '/api/auth/v1/collector-login',
+      '/api/v1/auth/collector/login',
       {'staffId': staffId, 'password': password, 'deviceId': deviceId},
     );
     final json = _jsonObject(response.body);
@@ -68,7 +61,7 @@ class AuthApi {
     return session;
   }
 
-  /// `POST /api/auth/v1/refresh-collector-token`. Only collector refresh
+  /// `POST /api/v1/auth/collector/refresh`. Only collector refresh
   /// tokens are accepted here.
   ///
   /// Refresh tokens rotate (backend, 15 Nov 2026): the response is
@@ -89,10 +82,10 @@ class AuthApi {
     String? deviceId,
   }) async {
     final response = await _post(
-      '/api/auth/v1/refresh-collector-token',
+      '/api/v1/auth/collector/refresh',
       {
         'refreshToken': refreshToken,
-        if (deviceId != null) 'deviceId': deviceId,
+        'deviceId': ?deviceId,
       },
       timeout: refreshTimeout,
     );
@@ -111,11 +104,11 @@ class AuthApi {
     );
   }
 
-  /// `POST /api/auth/v1/logout`: the backend ends this phone's session, so
+  /// `POST /api/v1/auth/logout`: the backend ends this phone's session, so
   /// its tokens stop working at once (backend, 15 Nov 2026). Always 204,
   /// whether or not the token was known. Throws [ApiException].
   Future<void> logout(String refreshToken) async {
-    await _post('/api/auth/v1/logout', {'refreshToken': refreshToken});
+    await _post('/api/v1/auth/logout', {'refreshToken': refreshToken});
   }
 
   // The backend's access tokens are signed JWTs: three base64url parts

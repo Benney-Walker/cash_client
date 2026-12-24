@@ -248,7 +248,9 @@ void main() {
     test('back online after a failed download: tries again', () async {
       var online = false;
       final backend = FakeCollectorBackend((_) {
-        if (!online) throw http.ClientException('offline');
+        if (!online) {
+          throw http.ClientException('offline');
+        }
         return http.Response(daySummaryBody(), 200);
       });
       final today = controller(backend);

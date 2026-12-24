@@ -19,16 +19,12 @@ import 'sync_platform.dart';
 /// `background_sync.dart`).
 class SyncScheduler with WidgetsBindingObserver {
   SyncScheduler({
-    required PaymentSync sync,
-    required Outbox outbox,
-    required ConnectivityWatcher connectivity,
-    required BackgroundScheduler background,
-    required AppNotifications notifications,
-  })  : _sync = sync,
-        _outbox = outbox,
-        _connectivity = connectivity,
-        _background = background,
-        _notifications = notifications;
+    required this._sync,
+    required this._outbox,
+    required this._connectivity,
+    required this._background,
+    required this._notifications,
+  });
 
   final PaymentSync _sync;
   final Outbox _outbox;
@@ -53,12 +49,16 @@ class SyncScheduler with WidgetsBindingObserver {
 
   /// A collector is signed in. Safe to call more than once.
   void start() {
-    if (_started) return;
+    if (_started) {
+      return;
+    }
     _started = true;
     active = this;
     WidgetsBinding.instance.addObserver(this);
     _connection = _connectivity.changes.listen((online) {
-      if (online) syncNow();
+      if (online) {
+        syncNow();
+      }
     });
     unawaited(_background.ensurePeriodic().catchError((Object _) {}));
     syncNow();
@@ -67,9 +67,13 @@ class SyncScheduler with WidgetsBindingObserver {
   /// The collector signed out or the session ended. Their outbox stays on
   /// the phone and is sent after they sign in again.
   void stop() {
-    if (!_started) return;
+    if (!_started) {
+      return;
+    }
     _started = false;
-    if (identical(active, this)) active = null;
+    if (identical(active, this)) {
+      active = null;
+    }
     WidgetsBinding.instance.removeObserver(this);
     _connection?.cancel();
     _connection = null;
@@ -80,12 +84,16 @@ class SyncScheduler with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) syncNow();
+    if (state == AppLifecycleState.resumed) {
+      syncNow();
+    }
   }
 
   /// Syncs, then re-reads the outbox and arranges the next due time.
   Future<SyncReport> syncNow() async {
-    if (!_started) return SyncReport.nothing;
+    if (!_started) {
+      return SyncReport.nothing;
+    }
     // Show what's on the phone straight away; a slow connection can hold
     // the sync for up to the request timeout.
     await _outbox.refresh();
@@ -137,14 +145,22 @@ class SyncScheduler with WidgetsBindingObserver {
   void _scheduleNextDue() {
     _nextDue?.cancel();
     _nextDue = null;
-    if (!_started) return;
+    if (!_started) {
+      return;
+    }
     final now = _outbox.now();
     DateTime? next;
     for (final p in _outbox.waiting) {
-      if (p.isDue(now)) continue;
-      if (next == null || p.dueAt.isBefore(next)) next = p.dueAt;
+      if (p.isDue(now)) {
+        continue;
+      }
+      if (next == null || p.dueAt.isBefore(next)) {
+        next = p.dueAt;
+      }
     }
-    if (next == null) return;
+    if (next == null) {
+      return;
+    }
     // A second late, so the payment is surely due when the timer fires.
     _nextDue = Timer(next.difference(now) + const Duration(seconds: 1), () {
       syncNow();

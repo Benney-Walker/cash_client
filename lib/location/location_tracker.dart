@@ -6,24 +6,7 @@ import 'location_platform.dart';
 import 'location_point.dart';
 import 'location_store.dart';
 
-/// Why a payment can't be recorded without a location.
-class LocationUnavailable implements Exception {
-  const LocationUnavailable(this.message);
-
-  /// For the collector, as it's shown on the confirm screen.
-  final String message;
-
-  static const off = LocationUnavailable(
-    'Location is off. Turn it on to record payments.',
-  );
-
-  static const noFix = LocationUnavailable(
-    "Can't find your location. Step outside and try again.",
-  );
-
-  @override
-  String toString() => message;
-}
+part 'location_unavailable.dart';
 
 /// Location tracking for the collector (owner decisions 2026-11-23 and
 /// 2026-11-24, D34):
@@ -43,14 +26,11 @@ class LocationUnavailable implements Exception {
 /// that's so and location is [isReady].
 class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   LocationTracker({
-    required LocationPlatform platform,
-    required LocationStore store,
-    required String? Function() staffId,
+    required this._platform,
+    required this._store,
+    required this._staffId,
     DateTime Function()? now,
-  })  : _platform = platform,
-        _store = store,
-        _staffId = staffId,
-        _now = now ?? DateTime.now;
+  })  : _now = now ?? DateTime.now;
 
   final LocationPlatform _platform;
   final LocationStore _store;
@@ -105,7 +85,9 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   /// Starts following the app's lifecycle and the phone's location switch,
   /// so [access] stays current when the collector comes back from Settings.
   void startWatching() {
-    if (_watching) return;
+    if (_watching) {
+      return;
+    }
     _watching = true;
     WidgetsBinding.instance.addObserver(this);
     try {
@@ -119,7 +101,9 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void stopWatching() {
-    if (!_watching) return;
+    if (!_watching) {
+      return;
+    }
     _watching = false;
     WidgetsBinding.instance.removeObserver(this);
     _service?.cancel();
@@ -128,7 +112,9 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) checkAccess();
+    if (state == AppLifecycleState.resumed) {
+      checkAccess();
+    }
   }
 
   Future<LocationAccess> checkAccess() async {
@@ -188,7 +174,9 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   /// saved.
   Future<void> paymentPoint(String paymentKey) async {
     final staffId = _staffId();
-    if (staffId == null) return;
+    if (staffId == null) {
+      return;
+    }
     if (!isReady && await checkAccess() != LocationAccess.ready) {
       throw LocationUnavailable.off;
     }
@@ -221,7 +209,9 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
     final changed = !_checked || access != _access;
     _checked = true;
     _access = access;
-    if (!changed) return;
+    if (!changed) {
+      return;
+    }
     _apply();
     notifyListeners();
   }
@@ -235,7 +225,9 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _startTracking() {
-    if (_tracking != null) return;
+    if (_tracking != null) {
+      return;
+    }
     try {
       _tracking = _platform.trackEvery(every).listen(
             _onFix,
@@ -260,10 +252,14 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _onFix(LocationFix fix) async {
     final staffId = _staffId();
-    if (staffId == null) return;
+    if (staffId == null) {
+      return;
+    }
     final now = _now();
     final last = _lastTracked;
-    if (last != null && now.difference(last).abs() < minGap) return;
+    if (last != null && now.difference(last).abs() < minGap) {
+      return;
+    }
     _lastTracked = now;
     try {
       await _save(staffId, fix, LocationTrigger.every5Min, null);
