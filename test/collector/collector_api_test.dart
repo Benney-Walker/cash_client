@@ -100,6 +100,26 @@ void main() {
       expect(payment.receivedAt, DateTime.utc(2026, 11, 15, 10, 5, 30));
     });
 
+    test('a new payment (201) and a resend of its key (200) both succeed',
+        () async {
+      final backend = FakeCollectorBackend.working();
+      Future<CollectorPayment> send() => backend.api.recordPayment(
+            idempotencyKey: 'key-1',
+            type: PaymentType.savings,
+            accountNumber: '1002345678',
+            amount: const Cedis.pesewas(5000),
+            createdAt: created,
+            updatedAt: created,
+          );
+
+      final first = await send();
+      final again = await send();
+
+      expect(first.idempotencyKey, 'key-1');
+      expect(again.idempotencyKey, 'key-1');
+      expect(backend.paymentRequests, hasLength(2));
+    });
+
     test('leaves out an empty note', () async {
       final backend = FakeCollectorBackend.working();
 
@@ -265,6 +285,17 @@ void main() {
 
       expect(backend.requests.single.url.toString(),
           '$testBaseUrl/api/v1/collectors/me/payments');
+    });
+
+    test('submitting answers 201, and 200 when sent again while waiting',
+        () async {
+      final backend = FakeCollectorBackend.working();
+
+      final first = await backend.api.submitDay();
+      final again = await backend.api.submitDay();
+
+      expect(first.id, again.id);
+      expect(first.status, SubmissionStatus.submitted);
     });
 
     test('submissions: the latest ten, with the counted cash', () async {

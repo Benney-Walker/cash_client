@@ -13,6 +13,9 @@ import 'collector_models.dart';
 /// only). [client] should be the app's `AuthenticatedClient`, which adds the
 /// token and refreshes it when it expires.
 class CollectorApi {
+  static const _firstSuccessStatus = 200;
+  static const _firstRedirectStatus = 300;
+
   CollectorApi({
     required this._baseUrl,
     required this._client,
@@ -221,9 +224,13 @@ class CollectorApi {
     return DaySubmission.fromJson(content.first) ?? (throw _unexpected());
   }
 
-  /// Runs a request and turns transport problems and non-200 answers into
-  /// [ApiException]s. `AuthenticatedClient` throws its own [ApiException]
-  /// when the session has ended; that passes straight through.
+  /// Runs a request and turns transport problems and answers outside 2xx
+  /// into [ApiException]s. `AuthenticatedClient` throws its own
+  /// [ApiException] when the session has ended; that passes straight
+  /// through.
+  ///
+  /// Any 2xx is success: a new payment or submission answers 201 and a
+  /// resend 200 (backend PR #33, "Create and Change Answers", 24 Dec 2026).
   Future<http.Response> _send(Future<http.Response> Function() request) async {
     final http.Response response;
     try {
@@ -233,11 +240,14 @@ class CollectorApi {
     } on http.ClientException {
       throw const ApiException(ApiFailure.network);
     }
-    if (response.statusCode != 200) {
+    if (!_isSuccess(response.statusCode)) {
       throw ApiException.fromResponse(response.statusCode, response.body);
     }
     return response;
   }
+
+  static bool _isSuccess(int statusCode) =>
+      statusCode >= _firstSuccessStatus && statusCode < _firstRedirectStatus;
 
   static Object? _decode(String body) {
     try {
