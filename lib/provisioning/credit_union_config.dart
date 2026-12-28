@@ -10,6 +10,7 @@ class CreditUnionConfig {
     required this.creditUnionId,
     required this.creditUnionName,
     required this.backendBaseUrl,
+    this.passwordResetUrl,
   });
 
   /// A config for a developer build pointed straight at a backend with
@@ -41,6 +42,11 @@ class CreditUnionConfig {
 
   /// The credit union's backend, without a trailing slash.
   final String backendBaseUrl;
+
+  /// The credit union's password reset website, from the config's optional
+  /// `passwordResetUrl` claim. Null when the config has none or it isn't a
+  /// usable address; the config works either way.
+  final String? passwordResetUrl;
 
   bool get isDevelopment => creditUnionId == developmentId;
 

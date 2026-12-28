@@ -9,6 +9,7 @@ class AppInfo {
     required this.buildNumber,
     this.apiBaseUrl = '',
     this.creditUnionName = '',
+    this.passwordResetUrl,
   });
 
   /// Reads the version from the installed app, so it always matches the
@@ -31,12 +32,14 @@ class AppInfo {
   AppInfo forCreditUnion({
     required String name,
     required String backendBaseUrl,
+    String? passwordResetUrl,
   }) =>
       AppInfo(
         version: version,
         buildNumber: buildNumber,
         apiBaseUrl: backendBaseUrl,
         creditUnionName: name,
+        passwordResetUrl: passwordResetUrl,
       );
 
   final String version;
@@ -45,6 +48,27 @@ class AppInfo {
 
   /// From the signed config; empty before setup.
   final String creditUnionName;
+
+  /// The credit union's password reset website, from the signed config;
+  /// null when it has none (and in developer builds).
+  final String? passwordResetUrl;
+
+  /// The reset website with `?staffId=` when one was typed, kept alongside
+  /// any query the address already has. Null without a reset website.
+  Uri? passwordResetLink({required String staffId}) {
+    final address = passwordResetUrl;
+    if (address == null) {
+      return null;
+    }
+    final url = Uri.parse(address);
+    final id = staffId.trim();
+    if (id.isEmpty) {
+      return url;
+    }
+    return url.replace(
+      queryParameters: {...url.queryParameters, 'staffId': id},
+    );
+  }
 
   /// For example "1.0.0 (build 1)".
   String get versionLabel {

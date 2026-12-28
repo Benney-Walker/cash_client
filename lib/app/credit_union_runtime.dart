@@ -142,6 +142,7 @@ class CreditUnionRuntime {
       appInfo: appInfo.forCreditUnion(
         name: config.creditUnionName,
         backendBaseUrl: baseUrl,
+        passwordResetUrl: config.passwordResetUrl,
       ),
       database: database,
     );
