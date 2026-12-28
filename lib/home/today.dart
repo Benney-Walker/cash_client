@@ -24,7 +24,7 @@ part 'sqlite_day_summary_store.dart';
 /// today's total, savings and shares, the number of payments, and the 5
 /// latest payments.
 ///
-/// - The server's day summary (`GET /api/collector/v1/payments`) plus the
+/// - The server's day summary (`GET /api/v1/collectors/me/payments`) plus the
 ///   payments still on the phone: the cash is already collected, and it's
 ///   what Submit hands in. Refused payments are left out of the figures
 ///   (the server didn't take them) but show in the list.
@@ -34,16 +34,12 @@ part 'sqlite_day_summary_store.dart';
 ///   server.
 class TodayController extends ChangeNotifier {
   TodayController({
-    required CollectorApi api,
-    required Outbox outbox,
-    required DaySummaryStore store,
-    required String? Function() staffId,
+    required this._api,
+    required this._outbox,
+    required this._store,
+    required this._staffId,
     DateTime Function()? now,
-  })  : _api = api,
-        _outbox = outbox,
-        _store = store,
-        _staffId = staffId,
-        _now = now ?? DateTime.now {
+  })  : _now = now ?? DateTime.now {
     _outbox.addListener(notifyListeners);
   }
 

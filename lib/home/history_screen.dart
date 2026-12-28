@@ -27,12 +27,12 @@ part 'history_screen_empty_history.dart';
 /// - The header band with round arrows to step between today and the 6
 ///   days before it (7 days in all), and that day's total and count.
 /// - Type filters, then the day's payments as the server has them
-///   (`GET /api/collector/v1/payments?date=`), newest first, failed ones
+///   (`GET /api/v1/collectors/me/payments?date=`), newest first, failed ones
 ///   with the server's reason. Payments still on the phone aren't here:
 ///   home and the Outbox show them (owner decision 2026-11-15, confirmed
 ///   2026-11-24).
 /// - Under them, that day's submission, if there was one
-///   (`GET /api/collector/v1/submissions`): waiting or approved, and the
+///   (`GET /api/v1/collectors/me/submissions`): waiting or approved, and the
 ///   cash.
 ///
 /// Days are downloaded when first shown and kept while the app is signed

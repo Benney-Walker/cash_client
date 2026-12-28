@@ -34,21 +34,15 @@ import 'status_check_result.dart';
 ///   once ([reportServiceSuspended]).
 class ProvisioningController extends ChangeNotifier {
   ProvisioningController({
-    required IdentityStore store,
-    required DeviceIdSource deviceIds,
-    required ProvisioningApi api,
-    required ConfigVerifier verifier,
-    String developmentBackendUrl = '',
-    bool isBuildConfigured = true,
+    required this._store,
+    required this._deviceIds,
+    required this._api,
+    required this._verifier,
+    this._developmentBackendUrl = '',
+    this._isBuildConfigured = true,
     DateTime Function()? now,
     String Function()? newAppId,
-  })  : _store = store,
-        _deviceIds = deviceIds,
-        _api = api,
-        _verifier = verifier,
-        _developmentBackendUrl = developmentBackendUrl,
-        _isBuildConfigured = isBuildConfigured,
-        _now = now ?? DateTime.now,
+  })  : _now = now ?? DateTime.now,
         _newAppId = newAppId ?? newIdempotencyKey;
 
   static const _phoneIdMessage =
@@ -301,8 +295,6 @@ class ProvisioningController extends ChangeNotifier {
           // Expired while the code was being typed: a new token, once.
           _registration = null;
           return _activateOnce(code);
-        case ProvisioningProblem.conflict:
-          return _activateOnce(code);
         default:
           rethrow;
       }
@@ -317,12 +309,24 @@ class ProvisioningController extends ChangeNotifier {
     );
   }
 
+  /// The token from the last registration, or a new one. An expired token
+  /// is refused at activation, which registers again ([_activateWithRetry]).
   Future<DeviceRegistration> _currentRegistration() async {
     final existing = _registration;
-    if (existing != null && existing.isUsableAt(_now())) {
+    if (existing != null) {
       return existing;
     }
-    final fresh = await _api.register(appId: _appId!, deviceId: _deviceId!);
+    final String deviceName;
+    try {
+      deviceName = await _deviceIds.readName();
+    } on DeviceIdUnavailable {
+      throw const ProvisioningFailure(ProvisioningProblem.unexpected);
+    }
+    final fresh = await _api.register(
+      appId: _appId!,
+      deviceId: _deviceId!,
+      deviceName: deviceName,
+    );
     _registration = fresh;
     return fresh;
   }

@@ -32,18 +32,13 @@ part 'sync_report.dart';
 /// isolates); [OutboxStore.claim] keeps them off the same payment.
 class PaymentSync {
   PaymentSync({
-    required OutboxStore store,
-    required CollectorApi api,
-    required String? Function() staffId,
-    required RefusalNotifier notifier,
-    LocationSync? locations,
+    required this._store,
+    required this._api,
+    required this._staffId,
+    required this._notifier,
+    this._locations,
     DateTime Function()? now,
-  })  : _store = store,
-        _api = api,
-        _staffId = staffId,
-        _notifier = notifier,
-        _locations = locations,
-        _now = now ?? DateTime.now;
+  })  : _now = now ?? DateTime.now;
 
   final OutboxStore _store;
   final LocationSync? _locations;

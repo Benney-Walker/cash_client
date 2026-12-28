@@ -13,11 +13,10 @@ import 'credit_union_config.dart';
 /// Ed25519, issued to this install on this phone.
 class ConfigVerifier {
   ConfigVerifier({
-    required String keyId,
+    required this._keyId,
     required List<int> publicKey,
     this.allowHttp = false,
-  })  : _keyId = keyId,
-        _publicKey = SimplePublicKey(publicKey, type: KeyPairType.ed25519);
+  })  : _publicKey = SimplePublicKey(publicKey, type: KeyPairType.ed25519);
 
   /// The key shipped in this build. Plain `http://` backends are accepted
   /// only in debug builds, for local testing.

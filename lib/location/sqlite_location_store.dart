@@ -33,7 +33,7 @@ class SqliteLocationStore implements LocationStore {
     );
     return [
       for (final row in rows)
-        if (_point(row) case final point?) point,
+        ?_point(row),
     ];
   }
 

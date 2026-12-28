@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'device_status.dart';
 
-/// The answer to `devices/status`.
+/// The answer to `POST /device-status-checks`.
 @immutable
 class StatusCheckResult {
   const StatusCheckResult({required this.status, this.updatedConfig});

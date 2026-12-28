@@ -11,12 +11,10 @@ import 'location_store.dart';
 /// payment.
 class LocationSync {
   LocationSync({
-    required LocationStore store,
-    required CollectorApi api,
+    required this._store,
+    required this._api,
     DateTime Function()? now,
-  })  : _store = store,
-        _api = api,
-        _now = now ?? DateTime.now;
+  })  : _now = now ?? DateTime.now;
 
   final LocationStore _store;
   final CollectorApi _api;

@@ -1,7 +1,7 @@
 import 'api_exception.dart';
 
 /// Builds a backend URL from the build's `API_BASE_URL` and a path such as
-/// `/api/collector/v1/members`.
+/// `/api/v1/collectors/me/members`.
 ///
 /// Throws [ApiException] with [ApiFailure.notConfigured] when the base URL
 /// is missing or isn't an absolute URL, so nothing is ever sent to a

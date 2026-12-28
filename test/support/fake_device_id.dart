@@ -4,6 +4,9 @@ part of 'fakes.dart';
 class FakeDeviceId implements DeviceIdSource {
   const FakeDeviceId([this.id = 'test-phone-1']);
 
+  /// What [readName] answers.
+  static const name = 'samsung SM-A155F';
+
   /// Null makes [read] fail as a phone without an ID would.
   final String? id;
 
@@ -15,4 +18,7 @@ class FakeDeviceId implements DeviceIdSource {
     }
     return id;
   }
+
+  @override
+  Future<String> readName() async => name;
 }

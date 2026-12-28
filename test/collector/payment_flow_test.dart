@@ -154,7 +154,8 @@ void main() {
         ),
       ));
 
-      await tapKey(tester, 'confirm.record');
+      await tester.tap(find.byKey(const Key('confirm.record')));
+      await tester.pump();
 
       expect(savedKey, isNotNull);
       expect(saved?.idempotencyKey, savedKey);

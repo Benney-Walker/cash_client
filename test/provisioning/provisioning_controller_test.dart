@@ -39,7 +39,6 @@ void main() {
         deviceIds: FakeDeviceId(deviceId),
         api: ProvisioningApi(
           baseUrl: 'https://company.example.test',
-          now: () => now,
           client: MockClient((request) async {
             requests.add(request);
             return answer(request);
@@ -55,13 +54,20 @@ void main() {
         newAppId: () => ConfigSigner.appId,
       );
 
-  String path(http.Request request) => request.url.path.split('/').last;
+  /// Which device endpoint a request went to.
+  String path(http.Request request) =>
+      switch (request.url.path.split('/').last) {
+        'device-registrations' => 'register',
+        'device-activations' => 'activate',
+        'device-status-checks' => 'status',
+        final other => other,
+      };
 
-  http.Response registered() => http.Response(
-        '{"registrationToken":"reg.token","expiresInSeconds":600}',
-        200,
-      );
+  http.Response registered() =>
+      http.Response('{"registrationToken":"reg.token"}', 200);
 
+  /// An error answer as the company backend sends it today: `code` is only
+  /// the HTTP status name, so the app goes by the status.
   http.Response error(int status, String code) =>
       http.Response(jsonEncode({'status': status, 'code': code}), status);
 
@@ -158,6 +164,7 @@ void main() {
       await provisioning.activate('k7mq 3xwp-9hda');
 
       expect(requests.map(path), ['register', 'activate']);
+      expect(jsonDecode(requests.first.body)['deviceName'], FakeDeviceId.name);
       expect(jsonDecode(requests.last.body)['setupCode'], 'K7MQ3XWP9HDA');
       expect(store.config, config);
       expect(provisioning.stage, ProvisioningStage.ready);
@@ -172,7 +179,7 @@ void main() {
         }
         tries++;
         return tries == 1
-            ? error(400, 'INVALID_SETUP_CODE')
+            ? error(400, 'BAD_REQUEST')
             : http.Response(jsonEncode({'config': config}), 200);
       };
       final provisioning = controller();
@@ -197,7 +204,7 @@ void main() {
         }
         activations++;
         return activations == 1
-            ? error(401, 'INVALID_TOKEN')
+            ? error(401, 'UNAUTHORIZED')
             : http.Response(jsonEncode({'config': config}), 200);
       };
       final provisioning = controller();
@@ -214,7 +221,7 @@ void main() {
         () async {
       answer = (request) => path(request) == 'register'
           ? registered()
-          : error(409, 'DEVICE_ALREADY_TIED');
+          : error(409, 'CONFLICT');
       final provisioning = controller();
       await provisioning.start();
 
@@ -300,9 +307,9 @@ void main() {
           startsWith('3 payments from Tarkwa Credit Union are still'));
     });
 
-    test('a tampered config (INVALID_CONFIG) is treated as released',
+    test('a config the company backend refuses (401) is treated as released',
         () async {
-      final provisioning = await ready((_) => error(401, 'INVALID_CONFIG'));
+      final provisioning = await ready((_) => error(401, 'UNAUTHORIZED'));
 
       expect(provisioning.stage, ProvisioningStage.setup);
       expect(store.config, isNull);

@@ -26,14 +26,11 @@ part 'location_unavailable.dart';
 /// that's so and location is [isReady].
 class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   LocationTracker({
-    required LocationPlatform platform,
-    required LocationStore store,
-    required String? Function() staffId,
+    required this._platform,
+    required this._store,
+    required this._staffId,
     DateTime Function()? now,
-  })  : _platform = platform,
-        _store = store,
-        _staffId = staffId,
-        _now = now ?? DateTime.now;
+  })  : _now = now ?? DateTime.now;
 
   final LocationPlatform _platform;
   final LocationStore _store;

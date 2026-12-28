@@ -3,7 +3,7 @@ part of 'payment_row.dart';
 /// Where a payment the server has stands: icon and word, never colour
 /// alone.
 class ServerStatusChip extends StatelessWidget {
-  const ServerStatusChip({required this.state});
+  const ServerStatusChip({super.key, required this.state});
 
   final RecentState state;
 

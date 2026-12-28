@@ -37,38 +37,41 @@ class _OutboxRow extends StatelessWidget {
             children: [
               Icon(Icons.inbox_outlined, color: scheme.onSurface),
               const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Outbox',
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
+              Text(
+                'Outbox',
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
                 ),
               ),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    if (waiting > 0)
-                      TextSpan(text: '$waiting waiting', style: secondary),
-                    if (waiting > 0 && refused > 0)
-                      TextSpan(text: ' · ', style: secondary),
-                    if (refused > 0) ...[
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Icon(Icons.block, size: 14, color: status.danger),
-                      ),
-                      TextSpan(
-                        text: ' $refused refused',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: status.danger,
-                          fontWeight: FontWeight.w600,
+              const SizedBox(width: 12),
+              // The summary takes the rest of the row and wraps if it must.
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      if (waiting > 0)
+                        TextSpan(text: '$waiting waiting', style: secondary),
+                      if (waiting > 0 && refused > 0)
+                        TextSpan(text: ' · ', style: secondary),
+                      if (refused > 0) ...[
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Icon(Icons.block, size: 14, color: status.danger),
                         ),
-                      ),
+                        TextSpan(
+                          text: ' $refused refused',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: status.danger,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
+                  key: const Key('home.outboxSummary'),
+                  textAlign: TextAlign.end,
                 ),
-                key: const Key('home.outboxSummary'),
               ),
               const SizedBox(width: 4),
               Icon(Icons.chevron_right, color: scheme.onSurface),

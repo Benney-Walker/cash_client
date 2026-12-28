@@ -1,7 +1,7 @@
 part of 'collector_models.dart';
 
 /// The collector's payments for a day with totals, from
-/// `GET /api/collector/v1/payments` (backend PR #14). Payments are final on
+/// `GET /api/v1/collectors/me/payments` (backend PR #14). Payments are final on
 /// arrival (COMPLETED, or FAILED when the account was frozen meanwhile);
 /// totals leave out FAILED ones.
 @immutable

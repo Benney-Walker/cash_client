@@ -55,6 +55,7 @@ void main() {
       (AppTheme.dark, const Color(0xFFFFCC00)),
     ]) {
       await pumpButton(tester, () {}, theme: theme);
+      await tester.pumpAndSettle();
       final button = tester.widget<FilledButton>(find.byType(FilledButton));
       expect(button.style?.backgroundColor?.resolve(<WidgetState>{}), colour);
     }

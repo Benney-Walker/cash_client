@@ -31,6 +31,30 @@ abstract final class AppTheme {
   /// Side padding of every screen's content.
   static const double pagePadding = 24;
 
+  /// The widest a full-screen form (sign in, setup, suspended) gets on a
+  /// tablet.
+  static const double formMaxWidth = 480;
+
+  /// Padding that keeps a full-screen form at most [formMaxWidth] wide,
+  /// centred, with [pagePadding] at the sides on a phone.
+  ///
+  /// Used in place of a centred `ConstrainedBox`: these forms sit in a
+  /// `SliverFillRemaining`, which sizes them by their intrinsic height, and a
+  /// `ConstrainedBox` measures that at the full screen width. On a wide
+  /// screen the text then wraps less than it really does, the form is
+  /// measured too short and it overflows instead of scrolling. Padding is
+  /// measured at the width the form really gets.
+  static EdgeInsets formBodyPadding(
+    BuildContext context, {
+    required double top,
+    required double bottom,
+  }) {
+    final width = MediaQuery.sizeOf(context).width;
+    final centring = (width - formMaxWidth) / 2;
+    final side = centring > 0 ? centring + pagePadding : pagePadding;
+    return EdgeInsets.fromLTRB(side, top, side, bottom);
+  }
+
   static ThemeData get light => _build(
         const ColorScheme(
           brightness: Brightness.light,

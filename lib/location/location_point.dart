@@ -4,7 +4,7 @@ part 'location_trigger.dart';
 part 'location_batch_result.dart';
 
 /// One reading of where the phone was (owner decisions 2026-11-23, D34),
-/// as it's kept on the phone and sent to `POST /api/collector/v1/locations`.
+/// as it's kept on the phone and sent to `POST /api/v1/collectors/me/locations`.
 @immutable
 class LocationPoint {
   const LocationPoint({

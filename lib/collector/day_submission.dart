@@ -1,6 +1,6 @@
 part of 'collector_models.dart';
 
-/// A daily submission, from `/api/collector/v1/submissions`.
+/// A daily submission, from `/api/v1/collectors/me/submissions`.
 @immutable
 class DaySubmission {
   const DaySubmission({

@@ -5,6 +5,7 @@ import '../common/brand_header.dart';
 import '../common/primary_button.dart';
 import '../settings/app_info.dart';
 import '../theme/app_brand.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_status_colors.dart';
 import 'session_manager.dart';
 import 'sign_in.dart';

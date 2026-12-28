@@ -24,7 +24,7 @@ void main() {
 
       final request = requests.single;
       expect(request.method, 'POST');
-      expect(request.url.toString(), '$testBaseUrl/api/auth/v1/collector-login');
+      expect(request.url.toString(), '$testBaseUrl/api/v1/auth/collector/login');
       expect(request.headers['Content-Type'], startsWith('application/json'));
       expect(jsonDecode(request.body), {
         'staffId': 'STF001',
@@ -65,8 +65,8 @@ void main() {
     test('works with a trailing slash or a path prefix on the base URL',
         () async {
       for (final (base, expected) in [
-        ('https://api.example.test/', 'https://api.example.test/api/auth/v1/collector-login'),
-        ('https://example.test/bank', 'https://example.test/bank/api/auth/v1/collector-login'),
+        ('https://api.example.test/', 'https://api.example.test/api/v1/auth/collector/login'),
+        ('https://example.test/bank', 'https://example.test/bank/api/v1/auth/collector/login'),
       ]) {
         Uri? called;
         final api = AuthApi(
@@ -100,7 +100,7 @@ void main() {
       final api = fakeAuthApi(
         400,
         errorBody(400, 'Validation failed',
-            errors: {'staffId': 'Staff Id cannot be null'}),
+            fieldErrors: {'staffId': 'Staff Id cannot be null'}),
       );
       try {
         await api.login(staffId: '', password: 'b', deviceId: 'phone-1');
@@ -175,7 +175,7 @@ void main() {
       expect(tokens.accessToken, jwt);
       expect(tokens.refreshToken, 'next-refresh');
       expect(requests.single.url.toString(),
-          '$testBaseUrl/api/auth/v1/refresh-collector-token');
+          '$testBaseUrl/api/v1/auth/collector/refresh');
       expect(jsonDecode(requests.single.body),
           {'refreshToken': 'refresh-token'});
     });
@@ -222,7 +222,7 @@ void main() {
 
       await api.logout('refresh-token');
 
-      expect(requests.single.url.toString(), '$testBaseUrl/api/auth/v1/logout');
+      expect(requests.single.url.toString(), '$testBaseUrl/api/v1/auth/logout');
       expect(jsonDecode(requests.single.body),
           {'refreshToken': 'refresh-token'});
     });

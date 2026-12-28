@@ -31,7 +31,7 @@ class FakeRefreshApi {
             (jsonDecode(request.body) as Map)['refreshToken'] as String);
         return http.Response('', 204);
       }
-      if (request.url.path.endsWith('/refresh-collector-token')) {
+      if (request.url.path.endsWith('/collector/refresh')) {
         calls++;
         final body = jsonDecode(request.body) as Map;
         sentRefreshTokens.add(body['refreshToken'] as String);
@@ -42,8 +42,8 @@ class FakeRefreshApi {
         if (offline) {
           throw http.ClientException('no connection');
         }
-        final (status, body) = refresh;
-        return http.Response(body, status);
+        final (status, reply) = refresh;
+        return http.Response(reply, status);
       }
       return http.Response(loginBody(), 200);
     }),

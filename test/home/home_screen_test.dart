@@ -87,7 +87,10 @@ void main() {
 
     expect(find.text('Good afternoon'), findsOneWidget);
     expect(find.text('Kofi Mensah'), findsOneWidget);
-    expect(find.text('GH₵ 0.00'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('home.todayTotal'))).data,
+      'GH₵ 0.00',
+    );
     expect(find.text('No records yet today'), findsOneWidget);
     expect(find.byKey(const Key('home.recentEmpty')), findsOneWidget);
   });

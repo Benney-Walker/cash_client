@@ -77,8 +77,8 @@ class _HistoryHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
                       children: [
                         if (amount != null) ...[
                           Text(
@@ -92,13 +92,10 @@ class _HistoryHeader extends StatelessWidget {
                           ),
                           Text(' · ', style: subtle),
                         ],
-                        Flexible(
-                          child: Text(
-                            countLabel,
-                            key: const Key('history.count'),
-                            overflow: TextOverflow.ellipsis,
-                            style: subtle,
-                          ),
+                        Text(
+                          countLabel,
+                          key: const Key('history.count'),
+                          style: subtle,
                         ),
                       ],
                     ),

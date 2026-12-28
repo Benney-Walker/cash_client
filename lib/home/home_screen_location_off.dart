@@ -15,9 +15,11 @@ class _LocationOff extends StatelessWidget {
       children: [
         Icon(Icons.location_off_outlined, size: 16, color: status.danger),
         const SizedBox(width: 6),
-        Text(
-          "Location is off. Payments can't be recorded.",
-          style: textTheme.bodySmall?.copyWith(color: status.danger),
+        Flexible(
+          child: Text(
+            "Location is off. Payments can't be recorded.",
+            style: textTheme.bodySmall?.copyWith(color: status.danger),
+          ),
         ),
       ],
     );

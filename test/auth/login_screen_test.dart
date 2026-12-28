@@ -109,7 +109,9 @@ void main() {
 
     await enterAndSubmit(tester);
 
-    expect(find.textContaining('desktop app'), findsOneWidget);
+    // A 403 shows the backend's own message: the same answer also says a
+    // collector's day was approved, or the account is on another phone.
+    expect(find.text('Only collector accounts can sign in here'), findsOneWidget);
     expect(store.session, isNull);
   });
 

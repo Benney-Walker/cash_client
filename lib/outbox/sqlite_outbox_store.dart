@@ -48,7 +48,7 @@ class SqliteOutboxStore implements OutboxStore {
     );
     return [
       for (final row in rows)
-        if (_fromRow(row) case final payment?) payment,
+        ?_fromRow(row),
     ];
   }
 

@@ -14,12 +14,10 @@ import 'outbox_store.dart';
 /// back to the foreground.
 class Outbox extends ChangeNotifier {
   Outbox({
-    required OutboxStore store,
-    required String? Function() staffId,
+    required this._store,
+    required this._staffId,
     DateTime Function()? now,
-  })  : _store = store,
-        _staffId = staffId,
-        _now = now ?? DateTime.now;
+  })  : _now = now ?? DateTime.now;
 
   final OutboxStore _store;
   final String? Function() _staffId;
