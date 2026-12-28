@@ -131,7 +131,10 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
       child: ListView.separated(
         key: const Key('picker.list'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(top: 6),
+        padding: EdgeInsets.only(
+          top: 6,
+          bottom: MediaQuery.paddingOf(context).bottom,
+        ),
         itemCount: matches.length + 1,
         separatorBuilder: (_, _) => const Padding(
           padding: EdgeInsets.symmetric(horizontal: AppTheme.pagePadding),

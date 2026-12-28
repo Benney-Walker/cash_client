@@ -24,6 +24,7 @@ import '../settings/app_info.dart';
 import '../storage/app_database.dart';
 import '../submission/day_closure.dart';
 import '../sync/payment_sync.dart';
+import '../sync/server_keep_alive.dart';
 import '../sync/sync_platform.dart';
 import '../sync/sync_scheduler.dart';
 
@@ -132,6 +133,7 @@ class CreditUnionRuntime {
       )..load(),
       location: location,
       today: today,
+      keepAlive: ServerKeepAlive(baseUrl: baseUrl, client: backendClient),
       openOutboxRequest: openOutbox,
     );
 
@@ -156,6 +158,7 @@ class CreditUnionRuntime {
   /// by then.
   Future<void> close() async {
     services.sync.stop();
+    services.keepAlive?.stop();
     services.location.dispose();
     services.today.dispose();
     await _database.close();

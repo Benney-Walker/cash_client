@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_brand.dart';
+import '../theme/app_theme.dart';
 
 /// The band across the top of every screen: yellow in light mode, black
 /// with a thin yellow line under it in dark mode.
 ///
-/// It runs under the status bar, pads its content below it and sets the
-/// status bar icons to suit the band.
+/// Its colour runs under the clear status bar, its content starts below it,
+/// and it sets the status bar icons to suit the band.
 class BrandHeader extends StatelessWidget {
   const BrandHeader({
     super.key,
@@ -26,9 +27,7 @@ class BrandHeader extends StatelessWidget {
     final topInset = MediaQuery.paddingOf(context).top;
     final rule = brand.headerRule;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: brand.headerIconsDark
-          ? SystemUiOverlayStyle.dark
-          : SystemUiOverlayStyle.light,
+      value: AppTheme.systemBars(darkIcons: brand.headerIconsDark),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

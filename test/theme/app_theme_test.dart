@@ -111,4 +111,46 @@ void main() {
     expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
     expect(AppTheme.dark.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
   });
+
+  group("the phone's bars (Ben, 28 Dec 2026)", () {
+    test('have no colour or shade of their own', () {
+      for (final darkIcons in [true, false]) {
+        final style = AppTheme.systemBars(darkIcons: darkIcons);
+        expect(style.statusBarColor, Colors.transparent);
+        expect(style.systemNavigationBarColor, Colors.transparent);
+        expect(style.systemNavigationBarDividerColor, Colors.transparent);
+        expect(style.systemStatusBarContrastEnforced, isFalse);
+        expect(style.systemNavigationBarContrastEnforced, isFalse);
+      }
+    });
+
+    test('icons suit the colour behind them', () {
+      final onLight = AppTheme.systemBars(darkIcons: true);
+      expect(onLight.statusBarIconBrightness, Brightness.dark);
+      expect(onLight.systemNavigationBarIconBrightness, Brightness.dark);
+      final onDark = AppTheme.systemBars(darkIcons: false);
+      expect(onDark.statusBarIconBrightness, Brightness.light);
+      expect(onDark.systemNavigationBarIconBrightness, Brightness.light);
+    });
+
+    testWidgets('forms end above the bottom bar', (tester) async {
+      late EdgeInsets padding;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(400, 800),
+            padding: EdgeInsets.only(top: 24, bottom: 48),
+          ),
+          child: Builder(
+            builder: (context) {
+              padding = AppTheme.formBodyPadding(context, top: 8, bottom: 20);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      expect(padding.bottom, 68);
+      expect(padding.top, 8);
+    });
+  });
 }

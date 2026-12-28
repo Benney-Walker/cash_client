@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../settings/theme_controller.dart';
 import '../theme/app_theme.dart';
@@ -23,6 +24,12 @@ class CashClientApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: theme.mode,
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.systemBars(
+            darkIcons: Theme.of(context).brightness == Brightness.light,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: home,
       ),
     );

@@ -10,6 +10,10 @@ class _ConfirmPaymentScreenState extends State<ConfirmPaymentScreen> {
   bool _saving = false;
   String? _error;
 
+  static const _notSavedMessage =
+      "The payment couldn't be saved on this phone. Tap Record payment to "
+      "try again. It won't be recorded twice.";
+
   Future<void> _record() async {
     if (_saving) {
       return;
@@ -24,7 +28,8 @@ class _ConfirmPaymentScreenState extends State<ConfirmPaymentScreen> {
         return;
       }
       widget.onSaved(context, saved);
-    } catch (error) {
+    } catch (error, stack) {
+      debugPrint('Payment not saved: $error\n$stack');
       if (!mounted) {
         return;
       }
@@ -33,8 +38,7 @@ class _ConfirmPaymentScreenState extends State<ConfirmPaymentScreen> {
         // No location: nothing was saved, and the message says what to do.
         _error = error is LocationUnavailable
             ? error.message
-            : "The payment couldn't be saved on this phone. Tap Record "
-                "payment to try again. It won't be recorded twice.";
+            : _notSavedMessage + (kDebugMode ? '\n\nDebug build: $error' : '');
       });
     }
   }
@@ -61,11 +65,11 @@ class _ConfirmPaymentScreenState extends State<ConfirmPaymentScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 AppTheme.pagePadding,
                 20,
                 AppTheme.pagePadding,
-                24,
+                24 + MediaQuery.paddingOf(context).bottom,
               ),
               children: [
                 QuietCard(

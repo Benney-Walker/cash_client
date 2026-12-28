@@ -23,6 +23,7 @@ import 'package:cash_client/settings/app_info.dart';
 import 'package:cash_client/settings/theme_mode_store.dart';
 import 'package:cash_client/submission/day_closure.dart';
 import 'package:cash_client/sync/payment_sync.dart';
+import 'package:cash_client/sync/server_keep_alive.dart';
 import 'package:cash_client/sync/sync_platform.dart';
 import 'package:cash_client/sync/sync_scheduler.dart';
 import 'package:flutter/material.dart' show ThemeMode;
@@ -267,6 +268,7 @@ AppServices testServices({
   FakeLocationPlatform? locationPlatform,
   MemoryLocationStore? locationStore,
   MemoryDaySummaryStore? daySummaryStore,
+  ServerKeepAlive? keepAlive,
 }) {
   final collector = backend ?? FakeCollectorBackend.working();
   final points = locationStore ?? MemoryLocationStore();
@@ -314,5 +316,6 @@ AppServices testServices({
       now: now,
     ),
     today: today,
+    keepAlive: keepAlive,
   );
 }

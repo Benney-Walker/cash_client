@@ -5,8 +5,8 @@ import '../home/home_shell.dart';
 import '../location/location_disclosure_screen.dart';
 import 'auth_gate.dart';
 
-/// [AuthGate]'s state: starts and stops the sync and location tracking as
-/// the session changes.
+/// [AuthGate]'s state: starts and stops the sync, location tracking and the
+/// server keep-alive as the session changes.
 class AuthGateState extends State<AuthGate> {
   @override
   void initState() {
@@ -19,6 +19,7 @@ class AuthGateState extends State<AuthGate> {
     // In case the session was restored before this widget existed.
     if (!widget.sessions.isRestoring && widget.sessions.session != null) {
       widget.services.sync.start();
+      widget.services.keepAlive?.start();
       widget.services.dayClosure.refresh(widget.services.collectorApi);
     }
     _updateTracking();
@@ -55,6 +56,7 @@ class AuthGateState extends State<AuthGate> {
       ..track(false)
       ..stopWatching();
     widget.services.sync.stop();
+    widget.services.keepAlive?.stop();
     super.dispose();
   }
 
@@ -68,6 +70,9 @@ class AuthGateState extends State<AuthGate> {
       // Signed in: send anything waiting in the outbox, now and whenever a
       // chance comes up, and check whether today is already submitted.
       services.sync.start();
+      // Keeps the server awake until sign-out, or until approval of the
+      // day ends the session (Ben, 28 Dec 2026).
+      services.keepAlive?.start();
       services.dayClosure.refresh(services.collectorApi);
       return;
     }
@@ -75,6 +80,7 @@ class AuthGateState extends State<AuthGate> {
     // the collector's next sign-in (owner decision 2026-11-15), but nothing
     // is sent without a session.
     services.sync.stop();
+    services.keepAlive?.stop();
     // Approval of the day's submission is what usually ends the session.
     services.dayClosure.clear();
     // The branch member list is personal data; it doesn't outlive the

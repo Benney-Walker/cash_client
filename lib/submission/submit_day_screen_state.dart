@@ -227,11 +227,12 @@ class _SubmitDayScreenState extends State<SubmitDayScreen> {
                 child: RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
+                    padding: EdgeInsets.fromLTRB(
                       AppTheme.pagePadding,
                       12,
                       AppTheme.pagePadding,
-                      16,
+                      // Without the button bar, end above the phone's bar.
+                      16 + (ready ? 0 : MediaQuery.paddingOf(context).bottom),
                     ),
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [_body(context)],

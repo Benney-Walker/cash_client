@@ -179,6 +179,9 @@ void main() {
       await tapKey(tester, 'confirm.record');
       expect(find.textContaining("couldn't be saved on this phone"),
           findsOneWidget);
+      // Debug builds name the cause, for testing on a phone.
+      expect(find.textContaining('Debug build: Bad state: disk full'),
+          findsOneWidget);
       await tapKey(tester, 'confirm.record');
 
       expect(keys, hasLength(2));
