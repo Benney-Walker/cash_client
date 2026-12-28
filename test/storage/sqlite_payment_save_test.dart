@@ -1,12 +1,10 @@
 import 'package:cash_client/collector/collector_models.dart';
-import 'package:cash_client/collector/member_account.dart';
-import 'package:cash_client/collector/payment_draft.dart';
+import 'package:cash_client/collector/record_payment_screen.dart';
 import 'package:cash_client/common/money.dart';
 import 'package:cash_client/location/location_point.dart';
-import 'package:cash_client/location/location_trigger.dart';
-import 'package:cash_client/location/sqlite_location_store.dart';
+import 'package:cash_client/location/location_store.dart';
 import 'package:cash_client/outbox/outbox.dart';
-import 'package:cash_client/outbox/sqlite_outbox_store.dart';
+import 'package:cash_client/outbox/outbox_store.dart';
 import 'package:cash_client/storage/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
