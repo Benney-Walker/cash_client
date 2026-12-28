@@ -23,14 +23,13 @@ void main() {
     );
   }
 
-  /// An error answer as the company backend sends it today: `code` is only
-  /// the HTTP status name (specific codes come with its branch E).
-  http.Response error(int status, {String code = 'ERROR', Object? message}) =>
+  /// An error answer; without [code] the app goes by the status.
+  http.Response error(int status, {String? code, Object? message}) =>
       http.Response(
         jsonEncode({
           'status': status,
           'message': message ?? 'Something',
-          'code': code,
+          'code': ?code,
         }),
         status,
       );
@@ -103,7 +102,34 @@ void main() {
     expect((await suspended.status('a.b.c')).status, DeviceStatus.suspended);
   });
 
-  group('errors by status (Part C.1.3)', () {
+  group('errors by code', () {
+    final codes = {
+      'INVALID_SETUP_CODE': (400, ProvisioningProblem.invalidSetupCode),
+      'INVALID_REGISTRATION_TOKEN': (401, ProvisioningProblem.invalidToken),
+      'CREDIT_UNION_INACTIVE': (403, ProvisioningProblem.creditUnionInactive),
+      'DEVICE_ALREADY_TIED': (409, ProvisioningProblem.deviceAlreadyTied),
+    };
+    for (final MapEntry(key: code, value: (status, problem))
+        in codes.entries) {
+      test('activation $code is $problem', () {
+        expect(activate(api((_) => error(status, code: code))),
+            failsWith(problem));
+      });
+    }
+
+    test('a status check INVALID_CONFIG means the config is invalid', () {
+      expect(api((_) => error(401, code: 'INVALID_CONFIG')).status('a.b.c'),
+          failsWith(ProvisioningProblem.invalidConfig));
+    });
+
+    test('a code the app does not know is unexpected, whatever the status',
+        () {
+      expect(activate(api((_) => error(400, code: 'MALFORMED_BODY'))),
+          failsWith(ProvisioningProblem.unexpected));
+    });
+  });
+
+  group('errors without a code, by status', () {
     final activation = {
       400: ProvisioningProblem.invalidSetupCode,
       401: ProvisioningProblem.invalidToken,

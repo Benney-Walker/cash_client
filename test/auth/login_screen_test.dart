@@ -2,6 +2,7 @@ import 'package:cash_client/auth/auth_api.dart';
 import 'package:cash_client/auth/login_screen.dart';
 import 'package:cash_client/auth/session_manager.dart';
 import 'package:cash_client/common/primary_button.dart';
+import 'package:cash_client/settings/app_info.dart';
 import 'package:cash_client/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +14,12 @@ void main() {
   late MemorySessionStore store;
   late SessionManager sessions;
 
-  Future<void> pumpLogin(WidgetTester tester, AuthApi api) async {
+  Future<void> pumpLogin(
+    WidgetTester tester,
+    AuthApi api, {
+    AppInfo appInfo = testAppInfo,
+    Future<bool> Function(Uri link)? openLink,
+  }) async {
     store = MemorySessionStore();
     sessions = SessionManager(
       deviceIds: const FakeDeviceId(),
@@ -22,10 +28,85 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: LoginScreen(sessions: sessions, appInfo: testAppInfo),
+        home: LoginScreen(
+          sessions: sessions,
+          appInfo: appInfo,
+          openLink: openLink ?? (_) async => true,
+        ),
       ),
     );
   }
+
+  group('Forgot password? (design A)', () {
+    const withResetSite = AppInfo(
+      version: '1.0.0',
+      buildNumber: '1',
+      apiBaseUrl: testBaseUrl,
+      creditUnionName: 'Tarkwa Credit Union',
+      passwordResetUrl: 'https://reset.tarkwacu.com/password-reset',
+    );
+
+    Future<void> tapForgot(WidgetTester tester) async {
+      final link = find.byKey(const Key('login.forgotPassword'));
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('opens the reset website with the typed staff ID',
+        (tester) async {
+      final opened = <Uri>[];
+      await pumpLogin(
+        tester,
+        fakeAuthApi(200, loginBody()),
+        appInfo: withResetSite,
+        openLink: (link) async {
+          opened.add(link);
+          return true;
+        },
+      );
+
+      await tester.enterText(find.byKey(const Key('login.staffId')), '900102 ');
+      await tapForgot(tester);
+
+      expect(opened.single.toString(),
+          'https://reset.tarkwacu.com/password-reset?staffId=900102');
+      expect(find.byKey(const Key('login.resetNote')), findsNothing);
+    });
+
+    testWidgets('without a reset website, says to ask the office',
+        (tester) async {
+      final opened = <Uri>[];
+      await pumpLogin(
+        tester,
+        fakeAuthApi(200, loginBody()),
+        openLink: (link) async {
+          opened.add(link);
+          return true;
+        },
+      );
+
+      await tapForgot(tester);
+
+      expect(opened, isEmpty);
+      expect(find.textContaining("hasn't set up password reset yet"),
+          findsOneWidget);
+    });
+
+    testWidgets('says so when no browser opens it', (tester) async {
+      await pumpLogin(
+        tester,
+        fakeAuthApi(200, loginBody()),
+        appInfo: withResetSite,
+        openLink: (_) async => false,
+      );
+
+      await tapForgot(tester);
+
+      expect(find.textContaining("Couldn't open the password reset website"),
+          findsOneWidget);
+    });
+  });
 
   // The test surface is short, so scroll the button into view first.
   Future<void> tapSubmit(WidgetTester tester) async {

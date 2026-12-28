@@ -29,4 +29,37 @@ void main() {
     expect(info().serverLabel, 'https://api.test.example');
     expect(info(apiBaseUrl: '').serverLabel, 'Not set for this build');
   });
+
+  group('password reset link', () {
+    const app = AppInfo(
+      version: '1.0.0',
+      buildNumber: '1',
+      passwordResetUrl: 'https://reset.tarkwacu.com/password-reset',
+    );
+
+    test('adds the typed staff ID', () {
+      expect(app.passwordResetLink(staffId: ' 900102 ').toString(),
+          'https://reset.tarkwacu.com/password-reset?staffId=900102');
+    });
+
+    test('without a staff ID, the address as it is', () {
+      expect(app.passwordResetLink(staffId: '').toString(),
+          'https://reset.tarkwacu.com/password-reset');
+    });
+
+    test('keeps a query the address already has', () {
+      const withQuery = AppInfo(
+        version: '1.0.0',
+        buildNumber: '1',
+        passwordResetUrl: 'https://reset.example.com/?lang=en',
+      );
+      expect(withQuery.passwordResetLink(staffId: '900102').toString(),
+          'https://reset.example.com/?lang=en&staffId=900102');
+    });
+
+    test('none without a reset website', () {
+      const none = AppInfo(version: '1.0.0', buildNumber: '1');
+      expect(none.passwordResetLink(staffId: '900102'), isNull);
+    });
+  });
 }

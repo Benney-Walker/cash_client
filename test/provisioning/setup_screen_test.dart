@@ -120,7 +120,7 @@ void main() {
   testWidgets('a refused code shows the message and stays', (tester) async {
     answer = (request) => request.url.path.endsWith('/device-registrations')
         ? http.Response('{"registrationToken":"t"}', 200)
-        : http.Response('{"status":400,"code":"BAD_REQUEST"}', 400);
+        : http.Response('{"status":400,"code":"INVALID_SETUP_CODE"}', 400);
     await pumpGate(tester);
 
     await tester.enterText(find.byKey(const Key('setup.code')), 'K7MQ3XWP9HDA');

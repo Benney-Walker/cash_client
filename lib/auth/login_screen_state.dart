@@ -9,6 +9,16 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   String? _error;
 
+  /// Shown under "Forgot password?" when the reset website can't be opened.
+  String? _resetNote;
+
+  static const _noResetSiteMessage =
+      "Your credit union hasn't set up password reset yet. Ask your office "
+      'to reset your password.';
+  static const _browserFailedMessage =
+      "Couldn't open the password reset website. Check that a web browser "
+      'is installed and try again.';
+
   @override
   void dispose() {
     _staffIdController.dispose();
@@ -48,6 +58,28 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       // A failed attempt shouldn't leave the password sitting in the field.
       _passwordController.clear();
+    }
+  }
+
+  /// Opens the credit union's reset website with the typed staff ID
+  /// (design A, Ben 28 Dec 2026), or says why it can't.
+  Future<void> _openPasswordReset() async {
+    final link = widget.appInfo.passwordResetLink(
+      staffId: _staffIdController.text,
+    );
+    if (link == null) {
+      setState(() => _resetNote = _noResetSiteMessage);
+      return;
+    }
+    setState(() => _resetNote = null);
+    var opened = false;
+    try {
+      opened = await widget.openLink(link);
+    } on Exception catch (error) {
+      debugPrint('Reset website not opened: $error');
+    }
+    if (!opened && mounted) {
+      setState(() => _resetNote = _browserFailedMessage);
     }
   }
 
@@ -215,6 +247,22 @@ class _LoginScreenState extends State<LoginScreen> {
               validator: (value) =>
                   (value == null || value.isEmpty) ? 'Enter your password' : null,
             ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const Key('login.forgotPassword'),
+                onPressed: _submitting ? null : _openPasswordReset,
+                child: const Text('Forgot password?'),
+              ),
+            ),
+            if (_resetNote != null) ...[
+              const SizedBox(height: 4),
+              InfoNote(
+                key: const Key('login.resetNote'),
+                icon: Icons.info_outline,
+                message: _resetNote!,
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 16),
               _Banner.error(message: _error!),

@@ -54,6 +54,36 @@ void main() {
     expect(config.backendBaseUrl, 'https://api.tarkwacu.com');
   });
 
+  group('password reset website (optional passwordResetUrl)', () {
+    Future<String?> resetUrlFrom(Object? claim) async {
+      final raw = await signer.sign(
+        ConfigSigner.payload({'passwordResetUrl': claim}),
+      );
+      final config = await verifier.verify(
+        raw,
+        appId: ConfigSigner.appId,
+        deviceId: ConfigSigner.deviceId,
+      );
+      return config.passwordResetUrl;
+    }
+
+    test('is read when the config has one', () async {
+      expect(await resetUrlFrom('https://reset.tarkwacu.com/password-reset'),
+          'https://reset.tarkwacu.com/password-reset');
+    });
+
+    test('is null when the config has none', () async {
+      expect(await resetUrlFrom(null), isNull);
+    });
+
+    test('an unusable address counts as none; the config still works',
+        () async {
+      expect(await resetUrlFrom('http://reset.tarkwacu.com'), isNull);
+      expect(await resetUrlFrom('not an address'), isNull);
+      expect(await resetUrlFrom(42), isNull);
+    });
+  });
+
   group('refused', () {
     Matcher refused() => throwsA(isA<ConfigRejected>());
 

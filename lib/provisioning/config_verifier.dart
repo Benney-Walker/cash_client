@@ -22,7 +22,7 @@ class ConfigVerifier {
   /// only in debug builds, for local testing.
   factory ConfigVerifier.shipped() => ConfigVerifier(
         keyId: ConfigSigningKey.keyId,
-        publicKey: base64.decode(ConfigSigningKey.rawBase64),
+        publicKey: ConfigSigningKey.rawKey() ?? const <int>[],
         allowHttp: kDebugMode,
       );
 
@@ -60,6 +60,7 @@ class ConfigVerifier {
       creditUnionId: _requiredText(payload, 'creditUnionId'),
       creditUnionName: _requiredText(payload, 'creditUnionName'),
       backendBaseUrl: _backendBaseUrl(payload),
+      passwordResetUrl: _passwordResetUrl(payload),
     );
   }
 
@@ -123,6 +124,23 @@ class ConfigVerifier {
       throw const ConfigRejected('backend address is not https');
     }
     return text.endsWith('/') ? text.substring(0, text.length - 1) : text;
+  }
+
+  /// The optional reset website: `https://` (plain `http://` only where
+  /// [allowHttp]) with a host, else null. An unusable address counts as
+  /// none, as in the desktop app.
+  String? _passwordResetUrl(Map<String, dynamic> payload) {
+    final text = payload['passwordResetUrl'];
+    if (text is! String) {
+      return null;
+    }
+    final url = Uri.tryParse(text.trim());
+    final isSecure = url?.scheme == 'https';
+    final isAllowedPlain = allowHttp && url?.scheme == 'http';
+    if (url == null || url.host.isEmpty || !(isSecure || isAllowedPlain)) {
+      return null;
+    }
+    return url.toString();
   }
 
   static String _requiredText(Map<String, dynamic> payload, String claim) {
