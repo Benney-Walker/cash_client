@@ -47,9 +47,10 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   /// How long a payment waits for a fresh reading.
   static const fixTimeLimit = Duration(seconds: 20);
 
-  /// Without a fresh reading, a point this recent is enough for a payment
-  /// (owner decision 2026-11-24). Well inside the backend's 15 minutes.
-  static const recentEnough = Duration(minutes: 10);
+  /// A point this recent covers a payment without waiting for a fresh
+  /// reading (owner decision 2026-11-24: 10 minutes; Ben cut it to 5 on
+  /// 28 Dec 2026). Well inside the backend's 15 minutes.
+  static const recentEnough = Duration(minutes: 5);
 
   /// Runs after each regular point is saved, so it can be sent straight
   /// away. Set by the app once the sync exists.

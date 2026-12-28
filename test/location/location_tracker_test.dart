@@ -44,12 +44,12 @@ void main() {
       expect(point.recordedAt, now);
     });
 
-    test("with a point from the last 10 minutes, doesn't wait for the reading",
+    test("with a point from the last 5 minutes, doesn't wait for the reading",
         () async {
       final location = tracker();
       await location.checkAccess();
       await location.paymentPoint('pay-1');
-      now = now.add(const Duration(minutes: 9));
+      now = now.add(const Duration(minutes: 4));
       final reading = Completer<LocationFix>();
       platform.slowFix = reading;
 
@@ -78,13 +78,13 @@ void main() {
       expect(store.points.single.paymentKey, 'pay-1');
     });
 
-    test('no reading (indoors): a point from the last 10 minutes is enough',
+    test('no reading (indoors): a point from the last 5 minutes is enough',
         () async {
       final location = tracker();
       await location.checkAccess();
       await location.paymentPoint('pay-1');
       platform.fix = null;
-      now = now.add(const Duration(minutes: 9));
+      now = now.add(const Duration(minutes: 4));
 
       await location.paymentPoint('pay-2');
 
@@ -96,7 +96,7 @@ void main() {
       await location.checkAccess();
       await location.paymentPoint('pay-1');
       platform.fix = null;
-      now = now.add(const Duration(minutes: 11));
+      now = now.add(const Duration(minutes: 6));
 
       await expectLater(
         location.paymentPoint('pay-2'),
