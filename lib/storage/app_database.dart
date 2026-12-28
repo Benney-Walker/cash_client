@@ -34,6 +34,10 @@ class AppDatabase {
     return openDatabase(
       path,
       version: version,
+      // Its own connection: sqflite otherwise shares one per file, so
+      // closing the runtime an updated config replaces would close the new
+      // runtime's database too, and every save would fail.
+      singleInstance: false,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await _createMemberTables(db);
