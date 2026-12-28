@@ -22,7 +22,7 @@ class ConfigVerifier {
   /// only in debug builds, for local testing.
   factory ConfigVerifier.shipped() => ConfigVerifier(
         keyId: ConfigSigningKey.keyId,
-        publicKey: base64.decode(ConfigSigningKey.rawBase64),
+        publicKey: ConfigSigningKey.rawKey() ?? const <int>[],
         allowHttp: kDebugMode,
       );
 

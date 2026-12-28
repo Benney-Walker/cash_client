@@ -66,8 +66,7 @@ void main() {
   http.Response registered() =>
       http.Response('{"registrationToken":"reg.token"}', 200);
 
-  /// An error answer as the company backend sends it today: `code` is only
-  /// the HTTP status name, so the app goes by the status.
+  /// An error answer with the company backend's code.
   http.Response error(int status, String code) =>
       http.Response(jsonEncode({'status': status, 'code': code}), status);
 
@@ -179,7 +178,7 @@ void main() {
         }
         tries++;
         return tries == 1
-            ? error(400, 'BAD_REQUEST')
+            ? error(400, 'INVALID_SETUP_CODE')
             : http.Response(jsonEncode({'config': config}), 200);
       };
       final provisioning = controller();
@@ -204,7 +203,7 @@ void main() {
         }
         activations++;
         return activations == 1
-            ? error(401, 'UNAUTHORIZED')
+            ? error(401, 'INVALID_REGISTRATION_TOKEN')
             : http.Response(jsonEncode({'config': config}), 200);
       };
       final provisioning = controller();
@@ -221,7 +220,7 @@ void main() {
         () async {
       answer = (request) => path(request) == 'register'
           ? registered()
-          : error(409, 'CONFLICT');
+          : error(409, 'DEVICE_ALREADY_TIED');
       final provisioning = controller();
       await provisioning.start();
 
@@ -309,7 +308,7 @@ void main() {
 
     test('a config the company backend refuses (401) is treated as released',
         () async {
-      final provisioning = await ready((_) => error(401, 'UNAUTHORIZED'));
+      final provisioning = await ready((_) => error(401, 'INVALID_CONFIG'));
 
       expect(provisioning.stage, ProvisioningStage.setup);
       expect(store.config, isNull);

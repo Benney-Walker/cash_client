@@ -107,7 +107,8 @@ class ProvisioningController extends ChangeNotifier {
   String? get startError =>
       _isBuildConfigured ? _startError : _notReadyMessage;
 
-  /// Production builds use the address and key in the source.
+  /// Whether this build was given the company backend's address and a
+  /// valid public key (`COMPANY_BACKEND_URL`, `CONFIG_PUBLIC_KEY`).
   static bool get isShippedBuildConfigured =>
       CompanyBackend.isConfigured && ConfigSigningKey.isConfigured;
 

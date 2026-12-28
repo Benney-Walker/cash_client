@@ -31,9 +31,15 @@ class ProvisioningApi {
     'Accept': 'application/json',
   };
 
-  // Until the company backend sends specific error codes (its branch E), an
-  // error's `code` is only the HTTP status name, so each endpoint's answers
-  // are told apart by status (Part C.1.3).
+  // The company backend's error codes for the apps. An answer without one
+  // falls back to its HTTP status, per endpoint (the maps below).
+  static const _codeProblems = {
+    'INVALID_SETUP_CODE': ProvisioningProblem.invalidSetupCode,
+    'INVALID_REGISTRATION_TOKEN': ProvisioningProblem.invalidToken,
+    'CREDIT_UNION_INACTIVE': ProvisioningProblem.creditUnionInactive,
+    'DEVICE_ALREADY_TIED': ProvisioningProblem.deviceAlreadyTied,
+    'INVALID_CONFIG': ProvisioningProblem.invalidConfig,
+  };
   static const _activateProblems = {
     HttpStatus.badRequest: ProvisioningProblem.invalidSetupCode,
     HttpStatus.unauthorized: ProvisioningProblem.invalidToken,
@@ -138,8 +144,8 @@ class ProvisioningApi {
     return json;
   }
 
-  /// What an error answer means for the endpoint whose statuses are
-  /// [problems] (Part C.1.3).
+  /// What an error answer means: its `code` when it has one, otherwise its
+  /// status for the endpoint whose statuses are [problems].
   static ProvisioningFailure _failureFrom(
     http.Response response,
     Map<int, ProvisioningProblem> problems,
@@ -148,10 +154,18 @@ class ProvisioningApi {
     if (status >= HttpStatus.internalServerError) {
       return const ProvisioningFailure(ProvisioningProblem.unreachable);
     }
-    final detail = _fieldMessage(_decode(response.body));
-    // A field that failed validation: its own message says what's wrong.
+    final json = _decode(response.body);
+    final detail = _fieldMessage(json);
+    // A field that failed validation (no code): its own message says what's
+    // wrong.
     if (status == HttpStatus.badRequest && detail != null) {
       return ProvisioningFailure(ProvisioningProblem.validation, detail: detail);
+    }
+    final code = json?['code'];
+    if (code is String) {
+      return ProvisioningFailure(
+        _codeProblems[code] ?? ProvisioningProblem.unexpected,
+      );
     }
     final problem = problems[status] ??
         (status == HttpStatus.badRequest
