@@ -60,7 +60,7 @@ class CollectorApi {
   /// [createdAt] is when the collector recorded it on the phone and
   /// [updatedAt] its last correction there (the same if never corrected).
   /// The backend applies the payment as soon as it arrives (backend,
-  /// 23 Nov 2026): the app sends it only after its 5 minutes on the phone.
+  /// 23 Nov 2026): the app sends it only after its minute on the phone.
   /// It's refused (409) unless a location point taken within 15 minutes of
   /// [createdAt] reached the backend first, so [sendLocations] goes first.
   Future<CollectorPayment> recordPayment({

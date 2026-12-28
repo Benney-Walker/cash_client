@@ -86,7 +86,7 @@ class SqliteOutboxStore implements OutboxStore {
     final db = await _db.database;
     // One statement, so a sync claiming it at the same moment can't send the
     // old amount while this writes the new one: only an unclaimed, unrefused
-    // payment still inside its 5 minutes changes.
+    // payment still inside its minute changes.
     final changed = await db.rawUpdate(
       'UPDATE $_table SET payment_type = ?, account_number = ?, '
       'amount_pesewas = ?, updated_at = ? '

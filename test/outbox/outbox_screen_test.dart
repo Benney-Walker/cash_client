@@ -37,7 +37,7 @@ void main() {
       queuedPayment(
         key: 'w',
         memberName: 'Yaw Boateng',
-        createdAt: now.subtract(const Duration(minutes: 2)),
+        createdAt: now.subtract(const Duration(seconds: 30)),
       ),
       queuedPayment(
         key: 'r',
@@ -66,8 +66,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Recorded 2 minutes ago: 3 minutes left to correct.
-    expect(find.text('Can correct · 3:00'), findsOneWidget);
+    // Recorded 30 seconds ago: 30 seconds left to correct.
+    expect(find.text('Can correct · 0:30'), findsOneWidget);
     expect(
       tester.getTopLeft(find.byKey(const Key('outbox.refused.0'))).dy,
       lessThan(tester.getTopLeft(find.byKey(const Key('outbox.waiting.0'))).dy),
@@ -81,16 +81,16 @@ void main() {
     await pumpOutbox(tester, store, onCorrect: (_) {});
 
     expect(find.text('Sends when online'), findsOneWidget);
-    // Try again belongs to refused payments only, and the 5 minutes to
-    // correct are over.
+    // Try again belongs to refused payments only, and the minute to
+    // correct is over.
     expect(find.byKey(const Key('outbox.tryAgain')), findsNothing);
     expect(find.byKey(const Key('outbox.correct.0')), findsNothing);
   });
 
-  testWidgets('a payment in its 5 minutes can be corrected from here',
+  testWidgets('a payment in its minute can be corrected from here',
       (tester) async {
     final store = MemoryOutboxStore([
-      queuedPayment(createdAt: now.subtract(const Duration(minutes: 1))),
+      queuedPayment(createdAt: now.subtract(const Duration(seconds: 30))),
     ]);
     OutboxPayment? corrected;
     await pumpOutbox(tester, store, onCorrect: (p) => corrected = p);

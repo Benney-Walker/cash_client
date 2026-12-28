@@ -7,7 +7,7 @@ import 'outbox_store.dart';
 
 /// The signed-in collector's outbox, for the screens: payments on the phone
 /// that the backend doesn't have yet. Every payment starts here and is held
-/// for its 5 minutes (owner decision 2026-11-23).
+/// for its minute (owner decision 2026-11-23; 1 minute since 28 Dec 2026).
 ///
 /// The background sync changes the same table from another isolate, so the
 /// list is re-read with [refresh] after every sync and when the app comes
@@ -33,7 +33,7 @@ class Outbox extends ChangeNotifier {
           if (p.isRefused) p,
       ];
 
-  /// Not refused: inside their 5 minutes, or due and waiting for a
+  /// Not refused: inside their minute, or due and waiting for a
   /// connection.
   List<OutboxPayment> get waiting => [
         for (final p in _items)
@@ -67,7 +67,7 @@ class Outbox extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Keeps a newly confirmed payment for its 5 minutes. [idempotencyKey]
+  /// Keeps a newly confirmed payment for its minute. [idempotencyKey]
   /// was made by the confirm screen and goes with every send.
   Future<OutboxPayment> add(
     PaymentDraft draft, {
@@ -92,9 +92,9 @@ class Outbox extends ChangeNotifier {
     return payment;
   }
 
-  /// A correction inside the 5 minutes: [account] (one of the same member's
+  /// A correction inside the minute: [account] (one of the same member's
   /// accounts) and [amount]. Returns false when it's too late, because the
-  /// 5 minutes are up or the payment is already being sent.
+  /// minute is up or the payment is already being sent.
   Future<bool> correct(
     String idempotencyKey, {
     required MemberAccount account,

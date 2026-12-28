@@ -16,7 +16,7 @@ part 'outbox_status_chip.dart';
 part 'payment_saved_screen_detail_row.dart';
 
 /// Shown once a payment is confirmed (design C1, owner decision
-/// 2026-11-24): it's saved on the phone and held for 5 minutes. Laid out
+/// 2026-11-24): it's saved on the phone and held for a minute. Laid out
 /// as design B "receipt card" (owner 2026-12-14).
 ///
 /// During those minutes Correct reopens the filled-in payment form; there's
@@ -43,7 +43,7 @@ class PaymentSavedScreen extends StatefulWidget {
   State<PaymentSavedScreen> createState() => _PaymentSavedScreenState();
 }
 
-/// A held payment's status: "Can correct · 4:12" inside its 5 minutes,
+/// A held payment's status: "Can correct · 4:12" inside its minute,
 /// then "Sends when online".
 String outboxStatusLabel(Duration left) => left > Duration.zero
     ? 'Can correct · ${formatCountdown(left)}'

@@ -39,7 +39,7 @@ class OutboxScreen extends StatefulWidget {
   final Outbox outbox;
   final Future<SyncReport> Function() onSync;
 
-  /// Opens the correction for a payment in its 5 minutes.
+  /// Opens the correction for a payment in its minute.
   final void Function(OutboxPayment payment)? onCorrect;
 
   @override

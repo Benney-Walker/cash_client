@@ -18,7 +18,7 @@ part 'record_payment_screen_type_card.dart';
 /// (owner 2026-12-14): the member in the header, the two accounts as cards
 /// and the amount large in the middle.
 ///
-/// The same form corrects a payment during its 5 minutes on the phone
+/// The same form corrects a payment during its minute on the phone
 /// (design C1, owner decision 2026-11-24): filled in with [initialType]
 /// and [initialAmount], titled "Correct payment", without the note, which
 /// a correction doesn't change.
