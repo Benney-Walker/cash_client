@@ -6,6 +6,7 @@ import 'home/today.dart';
 import 'location/location_tracker.dart';
 import 'outbox/outbox.dart';
 import 'submission/day_closure.dart';
+import 'sync/server_keep_alive.dart';
 import 'sync/sync_scheduler.dart';
 
 /// The backend-facing services the signed-in screens use, created once in
@@ -19,6 +20,7 @@ class AppServices {
     required this.dayClosure,
     required this.location,
     required this.today,
+    this.keepAlive,
     ValueNotifier<bool>? openOutboxRequest,
   }) : openOutboxRequest = openOutboxRequest ?? ValueNotifier<bool>(false);
 
@@ -38,6 +40,10 @@ class AppServices {
 
   /// Home's live totals and recent payments.
   final TodayController today;
+
+  /// Keeps the credit union's backend awake while a collector is signed in.
+  /// Null where nothing needs it (tests).
+  final ServerKeepAlive? keepAlive;
 
   /// Set when the collector taps a refused-payment notification; the
   /// signed-in app opens the Outbox and clears it.

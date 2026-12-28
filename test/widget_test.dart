@@ -6,10 +6,12 @@ import 'package:cash_client/location/location_point.dart';
 import 'package:cash_client/app/auth_gate.dart';
 import 'package:cash_client/app/cash_client_app.dart';
 import 'package:cash_client/settings/theme_controller.dart';
+import 'package:cash_client/sync/server_keep_alive.dart';
 import 'package:cash_client/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'support/fakes.dart';
 
@@ -30,6 +32,7 @@ void main() {
     FakeCollectorBackend? collector,
     MemoryOutboxStore? outbox,
     FakeLocationPlatform? locationPlatform,
+    ServerKeepAlive? keepAlive,
   }) async {
     memberCache = MemoryMemberCache();
     outboxStore = outbox ?? MemoryOutboxStore();
@@ -48,6 +51,7 @@ void main() {
       staffId: () => sessions.session?.staffId,
       locationPlatform: location,
       locationStore: locationStore,
+      keepAlive: keepAlive,
     );
     theme = ThemeController(MemoryThemeModeStore(savedTheme));
     await theme.load();
@@ -80,6 +84,35 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = brightness;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
   }
+
+  group('server keep-alive (Ben, 28 Dec 2026)', () {
+    ServerKeepAlive keepAlive() => ServerKeepAlive(
+          baseUrl: testBaseUrl,
+          client: MockClient((_) async => http.Response('{"status":"UP"}', 200)),
+        );
+
+    testWidgets('runs while a collector is signed in, stops at sign-out',
+        (tester) async {
+      final alive = keepAlive();
+      await pumpApp(
+        tester,
+        store: MemorySessionStore(collectorSession),
+        keepAlive: alive,
+      );
+      expect(alive.isRunning, isTrue);
+
+      await tapKey(tester, 'nav.settings');
+      await tapKey(tester, 'settings.signOut');
+
+      expect(alive.isRunning, isFalse);
+    });
+
+    testWidgets('does not run before sign-in', (tester) async {
+      final alive = keepAlive();
+      await pumpApp(tester, keepAlive: alive);
+      expect(alive.isRunning, isFalse);
+    });
+  });
 
   group('sign-in', () {
     testWidgets('opens at sign-in when no session is stored', (tester) async {
