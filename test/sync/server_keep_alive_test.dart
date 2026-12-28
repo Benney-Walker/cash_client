@@ -25,7 +25,6 @@ void main() {
   testWidgets('calls the health check every 8 minutes, the first after 8',
       (tester) async {
     final alive = workingKeepAlive()..start();
-    addTearDown(alive.stop);
 
     await tester.pump(const Duration(minutes: 7, seconds: 59));
     expect(calls, isEmpty);
@@ -35,6 +34,8 @@ void main() {
 
     await tester.pump(ServerKeepAlive.every);
     expect(calls, hasLength(2));
+    // In the test body: pending timers are checked before tear-downs run.
+    alive.stop();
   });
 
   testWidgets('stops calling once stopped', (tester) async {
@@ -52,9 +53,9 @@ void main() {
     final alive = workingKeepAlive()
       ..start()
       ..start();
-    addTearDown(alive.stop);
 
     await tester.pump(ServerKeepAlive.every);
+    alive.stop();
 
     expect(calls, hasLength(1));
   });
@@ -64,12 +65,12 @@ void main() {
     final alive = keepAliveAnswering(
       () async => throw http.ClientException('No connection'),
     )..start();
-    addTearDown(alive.stop);
 
     await tester.pump(ServerKeepAlive.every);
     await tester.pump(ServerKeepAlive.every);
 
     expect(calls, hasLength(2));
     expect(alive.isRunning, isTrue);
+    alive.stop();
   });
 }
