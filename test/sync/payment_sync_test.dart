@@ -239,8 +239,8 @@ void main() {
     expect(body['type'], 'SHARES');
     expect(body['accountNumber'], '3002345678');
     expect(body['amount'], 70);
-    expect(body['createdAt'], '2026-11-15T10:28:00');
-    expect(body['updatedAt'], '2026-11-15T10:29:00');
+    expect(body['createdAt'], '2026-11-15T10:29:30');
+    expect(body['updatedAt'], '2026-11-15T10:29:50');
   });
 
   test('before submitting, held payments are sent early too', () async {

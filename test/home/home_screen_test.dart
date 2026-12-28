@@ -324,8 +324,8 @@ void main() {
     testWidgets('recent payments with where each stands', (tester) async {
       final held = queuedPayment(
         key: 'held',
-        // A minute before home's clock (pumpHome's 09:00).
-        createdAt: DateTime(2026, 11, 10, 8, 59),
+        // 30 seconds before home's clock (pumpHome's 09:00): still held.
+        createdAt: DateTime(2026, 11, 10, 8, 59, 30),
         memberName: 'AMA OWUSU',
       );
       await pumpHome(
