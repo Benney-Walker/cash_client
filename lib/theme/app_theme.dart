@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_brand.dart';
 import 'app_colors.dart';
@@ -52,7 +53,25 @@ abstract final class AppTheme {
     final width = MediaQuery.sizeOf(context).width;
     final centring = (width - formMaxWidth) / 2;
     final side = centring > 0 ? centring + pagePadding : pagePadding;
-    return EdgeInsets.fromLTRB(side, top, side, bottom);
+    // Ends above the phone's bottom bar rather than under it.
+    final bottomBar = MediaQuery.paddingOf(context).bottom;
+    return EdgeInsets.fromLTRB(side, top, side, bottom + bottomBar);
+  }
+
+  /// The phone's status bar and bottom (navigation) bar: no colour or shade
+  /// of their own, so the app's colours show through them (Ben, 28 Dec
+  /// 2026). [darkIcons] for a light colour behind them.
+  static SystemUiOverlayStyle systemBars({required bool darkIcons}) {
+    final icons = darkIcons ? Brightness.dark : Brightness.light;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: icons,
+      systemStatusBarContrastEnforced: false,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: icons,
+      systemNavigationBarContrastEnforced: false,
+    );
   }
 
   static ThemeData get light => _build(

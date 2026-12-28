@@ -61,11 +61,11 @@ class _ConfirmPaymentScreenState extends State<ConfirmPaymentScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 AppTheme.pagePadding,
                 20,
                 AppTheme.pagePadding,
-                24,
+                24 + MediaQuery.paddingOf(context).bottom,
               ),
               children: [
                 QuietCard(

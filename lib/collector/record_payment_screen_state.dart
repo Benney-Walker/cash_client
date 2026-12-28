@@ -78,11 +78,15 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   AppTheme.pagePadding,
                   20,
                   AppTheme.pagePadding,
-                  16,
+                  // Without the button bar, end above the phone's bar.
+                  16 +
+                      (types.isEmpty
+                          ? MediaQuery.paddingOf(context).bottom
+                          : 0),
                 ),
                 children: [
                   if (types.isEmpty)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'app/cash_client_app.dart';
@@ -22,6 +23,9 @@ Future<void> main() async {
   // Secure storage and preferences use platform channels, which need the
   // binding first.
   WidgetsFlutterBinding.ensureInitialized();
+  // The app draws behind the status and bottom bars (as Android 15 always
+  // does), so they show its colours; each screen keeps its content clear.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
   // Read the light/dark choice before the first frame so the app doesn't
   // open in one theme and switch to the other.

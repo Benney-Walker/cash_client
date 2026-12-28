@@ -99,11 +99,15 @@ class _OutboxScreenState extends State<OutboxScreen> {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     AppTheme.pagePadding,
                     16,
                     AppTheme.pagePadding,
-                    16,
+                    // Without the button bar, end above the phone's bar.
+                    16 +
+                        (outbox.isEmpty
+                            ? MediaQuery.paddingOf(context).bottom
+                            : 0),
                   ),
                   children: [
                     if (outbox.isEmpty) const _EmptyOutbox(),
