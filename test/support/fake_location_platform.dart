@@ -20,6 +20,9 @@ class FakeLocationPlatform implements LocationPlatform {
 
   /// The next [currentFix]; null means no reading comes (indoors).
   LocationFix? fix;
+
+  /// When set, [currentFix] waits for it: a reading that takes a while.
+  Completer<LocationFix>? slowFix;
   int? battery;
 
   int requests = 0;
@@ -59,6 +62,10 @@ class FakeLocationPlatform implements LocationPlatform {
 
   @override
   Future<LocationFix> currentFix(Duration timeLimit) async {
+    final slow = slowFix;
+    if (slow != null) {
+      return slow.future;
+    }
     final fix = this.fix;
     if (fix == null) {
       throw TimeoutException('no fix', timeLimit);

@@ -165,13 +165,18 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
     _apply();
   }
 
-  /// Takes the point that goes with a payment, before it's saved, under the
+  /// Covers a payment with a location point, before it's saved, under the
   /// payment's idempotency key.
   ///
+  /// With a point from the last [recentEnough] (tracking takes one every
+  /// [every]), the payment needn't wait: this returns at once and the fresh
+  /// reading follows in the background (Ben, 28 Dec 2026: saving was slow
+  /// while it waited up to [fixTimeLimit] for a reading). Without one, it
+  /// waits for the reading.
+  ///
   /// Throws [LocationUnavailable] when location is off or not allowed, or
-  /// when no reading comes and the last point is older than
-  /// [recentEnough]: the backend would refuse that payment, so it isn't
-  /// saved.
+  /// when there's no recent point and no reading comes: the backend would
+  /// refuse that payment, so it isn't saved.
   Future<void> paymentPoint(String paymentKey) async {
     final staffId = _staffId();
     if (staffId == null) {
@@ -181,28 +186,56 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
       throw LocationUnavailable.off;
     }
 
-    LocationFix? fix;
+    if (await _hasRecentPoint(staffId)) {
+      unawaited(_savePaymentPointLater(staffId, paymentKey));
+      return;
+    }
+    final fix = await _freshFix();
+    if (fix == null) {
+      throw LocationUnavailable.noFix;
+    }
+    await _save(staffId, fix, LocationTrigger.payment, paymentKey);
+  }
+
+  /// A point from the last [recentEnough], which covers a payment now.
+  Future<bool> _hasRecentPoint(String staffId) async {
+    final DateTime? latest;
     try {
-      fix = await _platform
+      latest = await _store.latestRecordedAt(staffId);
+    } catch (error) {
+      debugPrint('Latest location point not read: $error');
+      return false;
+    }
+    final now = _now();
+    return latest != null &&
+        now.difference(latest) <= recentEnough &&
+        !latest.isAfter(now.add(const Duration(minutes: 1)));
+  }
+
+  /// A fresh reading, or null when none comes in time (indoors, say).
+  Future<LocationFix?> _freshFix() async {
+    try {
+      return await _platform
           .currentFix(fixTimeLimit)
           .timeout(fixTimeLimit + const Duration(seconds: 5));
-    } catch (_) {
-      fix = null;
+    } catch (error) {
+      debugPrint('No location reading: $error');
+      return null;
     }
-    if (fix != null) {
-      await _save(staffId, fix, LocationTrigger.payment, paymentKey);
-      return;
-    }
+  }
 
-    // Indoors, say. A recent regular point still covers the payment.
-    final now = _now();
-    final latest = await _store.latestRecordedAt(staffId);
-    if (latest != null &&
-        now.difference(latest) <= recentEnough &&
-        !latest.isAfter(now.add(const Duration(minutes: 1)))) {
+  /// The payment is already saved and covered by a recent point; its own
+  /// reading is extra, so a missing or unsaved one is only logged.
+  Future<void> _savePaymentPointLater(String staffId, String paymentKey) async {
+    final fix = await _freshFix();
+    if (fix == null) {
       return;
     }
-    throw LocationUnavailable.noFix;
+    try {
+      await _save(staffId, fix, LocationTrigger.payment, paymentKey);
+    } catch (error) {
+      debugPrint('Payment location point not saved: $error');
+    }
   }
 
   void _setAccess(LocationAccess access) {

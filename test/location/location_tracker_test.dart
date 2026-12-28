@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cash_client/location/location_platform.dart';
 import 'package:cash_client/location/location_point.dart';
 import 'package:cash_client/location/location_tracker.dart';
@@ -40,6 +42,40 @@ void main() {
       expect(point.accuracyMeters, 12);
       expect(point.batteryPercent, 80);
       expect(point.recordedAt, now);
+    });
+
+    test("with a point from the last 10 minutes, doesn't wait for the reading",
+        () async {
+      final location = tracker();
+      await location.checkAccess();
+      await location.paymentPoint('pay-1');
+      now = now.add(const Duration(minutes: 9));
+      final reading = Completer<LocationFix>();
+      platform.slowFix = reading;
+
+      await location.paymentPoint('pay-2');
+      expect(store.points, hasLength(1), reason: 'returned before the reading');
+
+      reading.complete(FakeLocationPlatform.accraFix);
+      await pumpEventQueue();
+      expect(store.points.last.paymentKey, 'pay-2');
+      expect(store.points.last.trigger, LocationTrigger.payment);
+    });
+
+    test('without a recent point, waits for the reading', () async {
+      final location = tracker();
+      await location.checkAccess();
+      final reading = Completer<LocationFix>();
+      platform.slowFix = reading;
+
+      var done = false;
+      final saving = location.paymentPoint('pay-1').then((_) => done = true);
+      await pumpEventQueue();
+      expect(done, isFalse);
+
+      reading.complete(FakeLocationPlatform.accraFix);
+      await saving;
+      expect(store.points.single.paymentKey, 'pay-1');
     });
 
     test('no reading (indoors): a point from the last 10 minutes is enough',
