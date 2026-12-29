@@ -176,7 +176,7 @@ void main() {
       expect(find.byKey(const Key('home.staffName')), findsNothing);
 
       await tapKey(tester, 'nav.settings');
-      expect(find.byKey(const Key('settings.themeMode')), findsOneWidget);
+      expect(find.byKey(const Key('settings.theme')), findsOneWidget);
 
       await tapKey(tester, 'nav.home');
       expect(find.byKey(const Key('home.staffName')), findsOneWidget);
@@ -215,16 +215,34 @@ void main() {
   });
 
   group('settings', () {
+    testWidgets('Your work shows location and payments waiting to send',
+        (tester) async {
+      await pumpApp(
+        tester,
+        store: MemorySessionStore(collectorSession),
+        outbox: MemoryOutboxStore([
+          queuedPayment(createdAt: DateTime.now()),
+        ]),
+      );
+      await tapKey(tester, 'nav.settings');
+
+      expect(find.byKey(const Key('settings.location')), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('settings.waiting'))).data,
+        '1',
+      );
+    });
+
     testWidgets('choosing dark switches the whole app, even on a light phone',
         (tester) async {
       setDeviceBrightness(tester, Brightness.light);
       await pumpApp(tester, store: MemorySessionStore(collectorSession));
       await tapKey(tester, 'nav.settings');
 
-      await tester.tap(find.text('Dark'));
-      await tester.pumpAndSettle();
+      await tapKey(tester, 'settings.theme');
+      await tapKey(tester, 'settings.theme.dark');
 
-      expect(brightnessAt(tester, find.byKey(const Key('settings.themeMode'))),
+      expect(brightnessAt(tester, find.byKey(const Key('settings.theme'))),
           Brightness.dark);
     });
   });

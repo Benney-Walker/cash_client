@@ -198,6 +198,8 @@ class _HomeShellState extends State<HomeShell> {
             staffName: widget.session.staffName,
             appInfo: widget.appInfo,
             onSignOut: _signOut,
+            location: widget.services.location,
+            outbox: widget.services.outbox,
           ),
         ],
       ),
