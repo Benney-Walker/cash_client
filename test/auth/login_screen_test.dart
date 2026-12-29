@@ -168,7 +168,8 @@ void main() {
     expect(sessions.session, isNull);
   });
 
-  testWidgets('a non-collector is turned away', (tester) async {
+  testWidgets('an account with no mobile role is turned away',
+      (tester) async {
     await pumpLogin(
       tester,
       fakeAuthApi(200, loginBody(roles: ['ADMINISTRATOR'])),
@@ -177,7 +178,7 @@ void main() {
     await enterAndSubmit(tester);
 
     expect(find.byKey(const Key('login.error')), findsOneWidget);
-    expect(find.textContaining('desktop app'), findsOneWidget);
+    expect(find.textContaining("can't use the mobile app"), findsOneWidget);
     expect(store.session, isNull);
     expect(sessions.session, isNull);
   });

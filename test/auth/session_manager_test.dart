@@ -309,7 +309,7 @@ void main() {
     );
     expect(signInErrorMessage(approved), contains('sign in again tomorrow'));
     expect(signInErrorMessage(const ApiException(ApiFailure.forbidden)),
-        contains('collectors'));
+        contains("can't use the mobile app"));
   });
 
   group('device ID', () {

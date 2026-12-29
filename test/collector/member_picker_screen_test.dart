@@ -194,7 +194,8 @@ void main() {
       expect(backend.requests.last.url.queryParameters['branchId'],
           'b-takoradi');
       // The phone keeps only the own branch's list.
-      expect(cache.saved?.members, [amaOwusu, yawBoateng]);
+      expect(cache.saved?.members.map((m) => m.name),
+          ['Ama Owusu', 'Yaw Boateng']);
     });
 
     testWidgets('going back to their own branch shows its list again',

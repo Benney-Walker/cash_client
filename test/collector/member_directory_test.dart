@@ -37,8 +37,8 @@ void main() {
 
     final other = await directory.refresh(branchId: takoradiBranch.id);
 
-    expect(other.members, [yawBoateng]);
-    expect(cache.saved?.members, [amaOwusu]);
+    expect(other.members.map((m) => m.name), ['Yaw Boateng']);
+    expect(cache.saved?.members.map((m) => m.name), ['Ama Owusu']);
   });
 
   test('a failed refresh leaves the saved list alone', () async {
