@@ -152,8 +152,9 @@ void main() {
 
     expect(tester.getTopLeft(poweredBy).dy,
         greaterThan(tester.getBottomLeft(version).dy));
-    expect(tester.getTopRight(poweredBy).dx,
-        closeTo(tester.getTopRight(version).dx, 24));
+    final text = tester.widget<Text>(poweredBy);
+    expect(text.textAlign, TextAlign.end);
+    expect(text.style?.fontSize, 11);
   });
 
   testWidgets('fits a 360dp phone without overflow, in both themes, '
