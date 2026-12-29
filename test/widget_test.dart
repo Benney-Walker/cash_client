@@ -155,6 +155,14 @@ void main() {
 
       expect(find.byKey(const Key('login.submit')), findsOneWidget);
       expect(find.byKey(const Key('login.notice')), findsOneWidget);
+
+      // It stays longer than normal messages: about two minutes (Ben, 29 Dec
+      // 2026), so a collector whose day was approved sees why.
+      await tester.pump(const Duration(minutes: 1, seconds: 50));
+      expect(find.byKey(const Key('login.notice')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('login.notice')), findsNothing);
     });
   });
 

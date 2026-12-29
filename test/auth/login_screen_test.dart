@@ -1,5 +1,6 @@
 import 'package:cash_client/auth/auth_api.dart';
 import 'package:cash_client/auth/login_screen.dart';
+import 'package:cash_client/common/brand_header.dart';
 import 'package:cash_client/auth/session_manager.dart';
 import 'package:cash_client/common/primary_button.dart';
 import 'package:cash_client/settings/app_info.dart';
@@ -194,6 +195,61 @@ void main() {
     // collector's day was approved, or the account is on another phone.
     expect(find.text('Only collector accounts can sign in here'), findsOneWidget);
     expect(store.session, isNull);
+  });
+
+  group('messages in the header (Ben, 29 Dec 2026)', () {
+    Future<void> refused(WidgetTester tester) async {
+      await pumpLogin(
+        tester,
+        fakeAuthApi(403, errorBody(403, 'Only collector accounts can sign in here')),
+      );
+    }
+
+    testWidgets("slide into the header; the form and button don't move",
+        (tester) async {
+      await refused(tester);
+      // The header's height decides where the form starts.
+      final headerBefore = tester.getSize(find.byType(BrandHeader));
+
+      await enterAndSubmit(tester);
+
+      expect(find.byKey(const Key('login.error')), findsOneWidget);
+      expect(tester.getSize(find.byType(BrandHeader)), headerBefore);
+    });
+
+    testWidgets('a normal message goes after a few seconds', (tester) async {
+      await refused(tester);
+      await enterAndSubmit(tester);
+
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byKey(const Key('login.error')), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('login.error')), findsNothing);
+    });
+
+    testWidgets('tapping the message closes it', (tester) async {
+      await refused(tester);
+      await enterAndSubmit(tester);
+
+      await tester.tap(find.byKey(const Key('login.error')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('login.error')), findsNothing);
+    });
+
+    testWidgets('a new attempt replaces the message', (tester) async {
+      await refused(tester);
+      await enterAndSubmit(tester);
+      await tester.pump(const Duration(seconds: 4));
+
+      await enterAndSubmit(tester);
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(find.byKey(const Key('login.error')), findsOneWidget,
+          reason: 'the second message has its own few seconds');
+    });
   });
 
   testWidgets('the staff ID is trimmed before it is sent', (tester) async {

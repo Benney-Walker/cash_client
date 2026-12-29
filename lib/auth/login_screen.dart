@@ -1,19 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../common/app_mark.dart';
 import '../common/brand_header.dart';
-import '../common/info_note.dart';
 import '../common/primary_button.dart';
 import '../settings/app_info.dart';
 import '../theme/app_brand.dart';
 import '../theme/app_theme.dart';
-import '../theme/app_status_colors.dart';
 import 'session_manager.dart';
 import 'sign_in.dart';
 
 part 'login_screen_state.dart';
-part 'login_screen_banner.dart';
+part 'login_screen_brand.dart';
+part 'login_screen_header.dart';
+part 'login_screen_header_message.dart';
 
 /// Sign-in, design A ("big header", owner 2026-12-14): the app mark,
 /// "Sign in" and the credit union in the yellow/black header; the form, the

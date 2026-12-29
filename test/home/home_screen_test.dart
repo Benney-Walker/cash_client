@@ -366,4 +366,30 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group("large text on a narrow phone (Ben's phone, 29 Dec 2026)", () {
+    for (final locationOff in [false, true]) {
+      for (final scale in [1.3, 1.6]) {
+        testWidgets(
+            'action tiles grow together, no overflow '
+            '(location ${locationOff ? 'off' : 'on'}, text x$scale)',
+            (tester) async {
+          tester.view.physicalSize = const Size(720, 1600);
+          tester.view.devicePixelRatio = 2;
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+          await pumpHome(tester, locationOff: locationOff);
+
+          expect(tester.takeException(), isNull);
+          final first = tester.getSize(find.byKey(Key(
+              locationOff ? 'home.turnOnLocation' : 'home.recordDeposit')));
+          final second = tester.getSize(find.byKey(const Key('home.submitDay')));
+          expect(first.height, second.height);
+          expect(first.height, greaterThanOrEqualTo(92));
+        });
+      }
+    }
+  });
 }

@@ -11,7 +11,10 @@ class _ActionTiles extends StatelessWidget {
     required this.onSubmitDay,
   });
 
-  static const _tileHeight = 92.0;
+  /// The height they have with normal text. Larger text (the phone's text
+  /// size) makes both taller, together, instead of spilling out (Ben's
+  /// phone, 29 Dec 2026: "Record deposit" overflowed by 8 pixels).
+  static const _tileMinHeight = 92.0;
   static const _tilePadding = EdgeInsets.all(14);
 
   final bool locationOff;
@@ -21,12 +24,14 @@ class _ActionTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // IntrinsicHeight lets the taller tile set the height of both.
+    return IntrinsicHeight(
+      child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: SizedBox(
-            height: _tileHeight,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _tileMinHeight),
             child: locationOff
                 ? PrimaryButton(
                     key: const Key('home.turnOnLocation'),
@@ -50,8 +55,8 @@ class _ActionTiles extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: SizedBox(
-            height: _tileHeight,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _tileMinHeight),
             child: OutlinedButton(
               key: const Key('home.submitDay'),
               onPressed: onSubmitDay,
@@ -65,6 +70,7 @@ class _ActionTiles extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }

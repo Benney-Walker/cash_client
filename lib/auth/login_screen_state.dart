@@ -7,10 +7,25 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _submitting = false;
   bool _obscurePassword = true;
-  String? _error;
 
-  /// Shown under "Forgot password?" when the reset website can't be opened.
-  String? _resetNote;
+  /// The header's message (Ben, 29 Dec 2026), kept after [_messageShown]
+  /// turns false so it can slide out.
+  String? _message;
+  bool _messageIsError = false;
+  bool _messageShown = false;
+  Timer? _messageTimer;
+
+  /// How long a normal message stays: a sign-in error, the backend's
+  /// answer, a Forgot password? note.
+  static const _messageLifetime = Duration(seconds: 6);
+
+  /// The session-ended notice stays longer: it tells a collector whose day
+  /// was approved that they can't sign in again until tomorrow.
+  static const _sessionEndedLifetime = Duration(minutes: 2);
+
+  static const _sessionEndedMessage =
+      'Your session has ended. Sign in again to continue. '
+      "If today's collections were approved, you can sign in again tomorrow.";
 
   static const _noResetSiteMessage =
       "Your credit union hasn't set up password reset yet. Ask your office "
@@ -20,7 +35,47 @@ class _LoginScreenState extends State<LoginScreen> {
       'is installed and try again.';
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.sessions.sessionEndedByServer) {
+      _message = _sessionEndedMessage;
+      _messageShown = true;
+      _messageTimer = Timer(_sessionEndedLifetime, _hideMessage);
+    }
+  }
+
+  void _showMessage(
+    String message, {
+    required bool isError,
+    Duration lifetime = _messageLifetime,
+  }) {
+    _messageTimer?.cancel();
+    setState(() {
+      _message = message;
+      _messageIsError = isError;
+      _messageShown = true;
+    });
+    _messageTimer = Timer(lifetime, _hideMessage);
+  }
+
+  void _hideMessage() {
+    _messageTimer?.cancel();
+    _messageTimer = null;
+    if (!mounted || !_messageShown) {
+      return;
+    }
+    setState(() => _messageShown = false);
+    // Gone for good once it has slid out.
+    _messageTimer = Timer(_LoginHeader.slide, () {
+      if (mounted && !_messageShown) {
+        setState(() => _message = null);
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    _messageTimer?.cancel();
     _staffIdController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -30,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_submitting) {
       return;
     }
-    setState(() => _error = null);
+    _hideMessage();
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -52,10 +107,8 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) {
         return;
       }
-      setState(() {
-        _submitting = false;
-        _error = signInErrorMessage(error);
-      });
+      setState(() => _submitting = false);
+      _showMessage(signInErrorMessage(error), isError: true);
       // A failed attempt shouldn't leave the password sitting in the field.
       _passwordController.clear();
     }
@@ -68,10 +121,10 @@ class _LoginScreenState extends State<LoginScreen> {
       staffId: _staffIdController.text,
     );
     if (link == null) {
-      setState(() => _resetNote = _noResetSiteMessage);
+      _showMessage(_noResetSiteMessage, isError: false);
       return;
     }
-    setState(() => _resetNote = null);
+    _hideMessage();
     var opened = false;
     try {
       opened = await widget.openLink(link);
@@ -79,16 +132,12 @@ class _LoginScreenState extends State<LoginScreen> {
       debugPrint('Reset website not opened: $error');
     }
     if (!opened && mounted) {
-      setState(() => _resetNote = _browserFailedMessage);
+      _showMessage(_browserFailedMessage, isError: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final brand = AppBrand.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final creditUnion = widget.appInfo.creditUnionName;
-
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -97,62 +146,12 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                BrandHeader(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const AppMark(),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Cash Client',
-                                style: textTheme.titleMedium?.copyWith(
-                                  color: brand.onHeader,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 18,
-                                ),
-                              ),
-                              Text(
-                                'Daily collections',
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: brand.onHeaderSubtle,
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 26),
-                      Text(
-                        'Sign in',
-                        style: textTheme.headlineMedium?.copyWith(
-                          color: brand.onHeader,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 30,
-                        ),
-                      ),
-                      if (creditUnion.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        // The credit union from the signed config.
-                        Text(
-                          creditUnion,
-                          key: const Key('login.creditUnion'),
-                          style: textTheme.bodyLarge?.copyWith(
-                            color: brand.onHeader,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                _LoginHeader(
+                  creditUnion: widget.appInfo.creditUnionName,
+                  message: _message,
+                  messageIsError: _messageIsError,
+                  messageShown: _messageShown,
+                  onCloseMessage: _hideMessage,
                 ),
                 Expanded(
                   child: Padding(
@@ -255,25 +254,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: const Text('Forgot password?'),
               ),
             ),
-            if (_resetNote != null) ...[
-              const SizedBox(height: 4),
-              InfoNote(
-                key: const Key('login.resetNote'),
-                icon: Icons.info_outline,
-                message: _resetNote!,
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 16),
-              _Banner.error(message: _error!),
-            ] else if (widget.sessions.sessionEndedByServer) ...[
-              const SizedBox(height: 16),
-              const _Banner.notice(
-                message: 'Your session has ended. Sign in again to continue. '
-                    "If today's collections were approved, you can sign in "
-                    'again tomorrow.',
-              ),
-            ],
             const Spacer(),
             const SizedBox(height: 20),
             PrimaryButton(
