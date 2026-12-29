@@ -16,6 +16,8 @@ import '../support/fakes.dart';
 Future<void> tapKey(WidgetTester tester, String key) async {
   final target = find.byKey(Key(key));
   await tester.ensureVisible(target);
+  // Lays out the scrolled page, so the tap lands where the target now is.
+  await tester.pump();
   await tester.tap(target);
   await tester.pumpAndSettle();
 }

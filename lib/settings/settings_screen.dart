@@ -143,6 +143,20 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  // Small and to the right, under the version (Ben, design
+                  // A, 29 Dec 2026).
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 6, 0),
+                    child: Text(
+                      'Powered by Bynex Labs',
+                      key: const Key('settings.poweredBy'),
+                      textAlign: TextAlign.end,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
                   const Spacer(),
                   const SizedBox(height: 28),
                   OutlinedButton(
