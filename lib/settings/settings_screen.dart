@@ -177,6 +177,8 @@ class SettingsScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      // As tall as its three choices need, not Android's half-screen cap.
+      isScrollControlled: true,
       builder: (_) => _ThemeSheet(theme: theme),
     );
   }

@@ -23,8 +23,9 @@ class _ThemeSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    // Scrolls on a short screen or with large text.
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
