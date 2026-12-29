@@ -66,6 +66,58 @@ void main() {
     });
   });
 
+  group("a manager's branches (banking PR #44)", () {
+    test('fetchMembers sends the chosen branch', () async {
+      final backend = FakeCollectorBackend.working();
+
+      final members =
+          await backend.api.fetchMembers(branchId: takoradiBranch.id);
+
+      expect(backend.requests.single.url.toString(),
+          '$testBaseUrl/api/v1/collectors/me/members?branchId=b-takoradi');
+      expect(members.map((m) => m.name), ['Yaw Boateng']);
+    });
+
+    test('fetchBranches reads id and name', () async {
+      final backend = FakeCollectorBackend.working();
+
+      final branches = await backend.api.fetchBranches();
+
+      expect(backend.requests.single.url.toString(),
+          '$testBaseUrl/api/v1/branches');
+      expect(branches, [takoradiBranch, tarkwaBranch]);
+      expect(branches.last.name, 'Tarkwa');
+    });
+
+    test('fetchOwnBranch reads branchId and branchName from staff/me',
+        () async {
+      final backend = FakeCollectorBackend.working();
+
+      final own = await backend.api.fetchOwnBranch();
+
+      expect(backend.requests.single.url.toString(),
+          '$testBaseUrl/api/v1/staff/me');
+      expect(own, tarkwaBranch);
+      expect(own?.name, 'Tarkwa');
+    });
+
+    test('fetchOwnBranch is null for someone with no branch', () async {
+      final backend = FakeCollectorBackend(
+        (_) => http.Response(jsonEncode({'staffId': 'STF010'}), 200),
+      );
+
+      expect(await backend.api.fetchOwnBranch(), isNull);
+    });
+
+    test('a malformed branch list is an unexpected response', () {
+      final backend = FakeCollectorBackend(
+        (_) => http.Response(jsonEncode([{'name': 'No id'}]), 200),
+      );
+      expect(backend.api.fetchBranches(),
+          failsWith(ApiFailure.unexpectedResponse));
+    });
+  });
+
   group('recordPayment', () {
     test('posts the payment with the amount as an exact decimal', () async {
       final backend = FakeCollectorBackend.working();

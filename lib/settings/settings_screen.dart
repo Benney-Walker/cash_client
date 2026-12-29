@@ -29,6 +29,7 @@ class SettingsScreen extends StatelessWidget {
     required this.staffName,
     required this.appInfo,
     required this.onSignOut,
+    this.roleName = 'Collector',
     this.location,
     this.outbox,
   });
@@ -42,6 +43,9 @@ class SettingsScreen extends StatelessWidget {
   /// The credit union and the version.
   final AppInfo appInfo;
   final VoidCallback onSignOut;
+
+  /// "Collector", "Agent" or "Manager", under the name.
+  final String roleName;
 
   /// For the Location row; left out where there's none (tests).
   final LocationTracker? location;
@@ -58,7 +62,11 @@ class SettingsScreen extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
-            child: _ProfileHeader(staffId: staffId, staffName: staffName),
+            child: _ProfileHeader(
+              staffId: staffId,
+              staffName: staffName,
+              roleName: roleName,
+            ),
           ),
           SliverFillRemaining(
             hasScrollBody: false,

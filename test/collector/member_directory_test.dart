@@ -24,6 +24,23 @@ void main() {
     expect(cache.saved?.savedAt, savedAt);
   });
 
+  test("another branch's list is returned but not saved on the phone",
+      () async {
+    final cache = MemoryMemberCache(
+      SavedMembers(members: const [amaOwusu], savedAt: savedAt),
+    );
+    final directory = MemberDirectory(
+      api: FakeCollectorBackend.working().api,
+      cache: cache,
+      now: () => savedAt,
+    );
+
+    final other = await directory.refresh(branchId: takoradiBranch.id);
+
+    expect(other.members, [yawBoateng]);
+    expect(cache.saved?.members, [amaOwusu]);
+  });
+
   test('a failed refresh leaves the saved list alone', () async {
     final cache = MemoryMemberCache(
       SavedMembers(members: const [amaOwusu], savedAt: savedAt),

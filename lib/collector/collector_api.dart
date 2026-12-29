@@ -9,8 +9,9 @@ import '../common/money.dart';
 import '../location/location_point.dart';
 import 'collector_models.dart';
 
-/// Calls the backend's collector endpoints (`/api/v1/collectors/me/**`, COLLECTOR
-/// only). [client] should be the app's `AuthenticatedClient`, which adds the
+/// Calls the backend's collector endpoints (`/api/v1/collectors/me/**`,
+/// open to collectors, agents and managers since banking PR #44), plus the
+/// branch list and own profile a manager's branch choice needs. [client] should be the app's `AuthenticatedClient`, which adds the
 /// token and refreshes it when it expires.
 class CollectorApi {
   static const _firstSuccessStatus = 200;
@@ -26,12 +27,17 @@ class CollectorApi {
   final http.Client _client;
   final Duration timeout;
 
-  /// `GET /api/v1/collectors/me/members`: active members in the collector's
-  /// branch with their savings and shares accounts.
-  Future<List<CollectorMember>> fetchMembers() async {
+  /// `GET /api/v1/collectors/me/members`: active members in the signed-in
+  /// person's branch with their savings and shares accounts, or, for a
+  /// manager, in [branchId]'s.
+  Future<List<CollectorMember>> fetchMembers({String? branchId}) async {
     final response = await _send(
       () => _client.get(
-        apiUri(_baseUrl, '/api/v1/collectors/me/members'),
+        apiUri(
+          _baseUrl,
+          '/api/v1/collectors/me/members',
+          branchId == null ? null : {'branchId': branchId},
+        ),
         headers: const {'Accept': 'application/json'},
       ),
     );
@@ -48,6 +54,55 @@ class CollectorApi {
       members.add(member);
     }
     return members;
+  }
+
+  /// `GET /api/v1/branches`: every branch, for a manager's branch choice.
+  Future<List<Branch>> fetchBranches() async {
+    final response = await _send(
+      () => _client.get(
+        apiUri(_baseUrl, '/api/v1/branches'),
+        headers: const {'Accept': 'application/json'},
+      ),
+    );
+    final json = _decode(response.body);
+    if (json is! List) {
+      throw _unexpected();
+    }
+    final branches = <Branch>[];
+    for (final entry in json) {
+      final branch = Branch.fromJson(entry);
+      if (branch == null) {
+        throw _unexpected();
+      }
+      branches.add(branch);
+    }
+    return branches;
+  }
+
+  /// The signed-in manager's or agent's own branch, from `GET
+  /// /api/v1/staff/me` (`branchId`, `branchName`); null when they have none.
+  Future<Branch?> fetchOwnBranch() async {
+    final response = await _send(
+      () => _client.get(
+        apiUri(_baseUrl, '/api/v1/staff/me'),
+        headers: const {'Accept': 'application/json'},
+      ),
+    );
+    final json = _decode(response.body);
+    if (json is! Map<String, dynamic>) {
+      throw _unexpected();
+    }
+    if (json['branchId'] == null) {
+      return null;
+    }
+    final branch = Branch.fromJson({
+      'id': json['branchId'],
+      'name': json['branchName'] ?? '',
+    });
+    if (branch == null) {
+      throw _unexpected();
+    }
+    return branch;
   }
 
   /// `POST /api/v1/collectors/me/payments`. Applied as soon as it arrives

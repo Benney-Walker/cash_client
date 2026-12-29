@@ -19,15 +19,45 @@ class FakeCollectorBackend {
   /// Answers the members list with [members] and records payments, echoing
   /// the key it was sent. As the backend does since its PR #33, a new
   /// payment or submission answers 201 and a resend 200.
+  ///
+  /// For a manager (banking PR #44): `GET /branches` lists Tarkwa and
+  /// Takoradi, `GET /staff/me` puts them in Tarkwa, and a members request
+  /// with `branchId` answers [otherBranchMembers].
   static FakeCollectorBackend working({
     List<CollectorMember> members = const [amaOwusu, yawBoateng],
+    List<CollectorMember> otherBranchMembers = const [yawBoateng],
   }) {
     final recordedKeys = <String>{};
     var submitted = false;
     return FakeCollectorBackend((request) {
       if (request.method == 'GET' &&
           request.url.path.endsWith('/collectors/me/members')) {
-        return http.Response(membersBody(members), 200);
+        final branchId = request.url.queryParameters['branchId'];
+        return http.Response(
+          membersBody(branchId == null || branchId == tarkwaBranch.id
+              ? members
+              : otherBranchMembers),
+          200,
+        );
+      }
+      if (request.method == 'GET' && request.url.path.endsWith('/branches')) {
+        return http.Response(
+          jsonEncode([
+            {'id': takoradiBranch.id, 'name': takoradiBranch.name},
+            {'id': tarkwaBranch.id, 'name': tarkwaBranch.name},
+          ]),
+          200,
+        );
+      }
+      if (request.method == 'GET' && request.url.path.endsWith('/staff/me')) {
+        return http.Response(
+          jsonEncode({
+            'staffId': 'STF010',
+            'branchId': tarkwaBranch.id,
+            'branchName': tarkwaBranch.name,
+          }),
+          200,
+        );
       }
       if (request.method == 'POST' &&
           request.url.path.endsWith('/collectors/me/payments')) {

@@ -29,6 +29,7 @@ void startPaymentFlow(
   required Outbox outbox,
   Future<void> Function(String idempotencyKey)? beforeSave,
   void Function(OutboxPayment payment)? onSaved,
+  bool canChooseBranch = false,
 }) {
   final navigator = Navigator.of(context);
 
@@ -45,6 +46,7 @@ void startPaymentFlow(
     MaterialPageRoute<void>(
       builder: (_) => MemberPickerScreen(
         directory: directory,
+        canChooseBranch: canChooseBranch,
         onMemberChosen: (context, member) => navigator.push(
           MaterialPageRoute<void>(
             builder: (_) => RecordPaymentScreen(

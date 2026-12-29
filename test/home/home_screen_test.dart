@@ -27,6 +27,8 @@ void main() {
     int outboxRefused = 0,
     bool locationOff = false,
     TodayView today = TodayView.empty,
+    String? roleName,
+    bool submitsDay = true,
   }) async {
     locationTaps = 0;
     seeAllTaps = 0;
@@ -38,6 +40,8 @@ void main() {
         theme: theme ?? AppTheme.light,
         home: HomeScreen(
           staffName: 'KOFI MENSAH',
+          roleName: roleName,
+          submitsDay: submitsDay,
           onSeeAll: () => seeAllTaps++,
           onRecordDeposit: () => recordTaps++,
           onSubmitDay: () => submitTaps++,
@@ -114,6 +118,40 @@ void main() {
     await tester.tap(button);
     await tester.pump();
     expect(submitTaps, 1);
+  });
+
+  group('a manager or agent (banking PR #44, design B)', () {
+    testWidgets('has an Outbox tile in place of Submit today',
+        (tester) async {
+      await pumpHome(
+        tester,
+        roleName: 'Manager',
+        submitsDay: false,
+        outboxWaiting: 2,
+      );
+
+      expect(find.byKey(const Key('home.submitDay')), findsNothing);
+      expect(find.text('Outbox · 2'), findsOneWidget);
+      // The tile replaces the Outbox row.
+      expect(find.byKey(const Key('home.outbox')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('home.outboxTile')));
+      expect(outboxTaps, 1);
+    });
+
+    testWidgets('shows the role by the name', (tester) async {
+      await pumpHome(tester, roleName: 'Agent', submitsDay: false);
+
+      expect(find.byKey(const Key('home.role')), findsOneWidget);
+      expect(find.text('Agent'), findsOneWidget);
+    });
+
+    testWidgets('a collector has no role badge', (tester) async {
+      await pumpHome(tester);
+
+      expect(find.byKey(const Key('home.role')), findsNothing);
+      expect(find.byKey(const Key('home.outboxTile')), findsNothing);
+    });
   });
 
   testWidgets('there is no withdrawal button', (tester) async {

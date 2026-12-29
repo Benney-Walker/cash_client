@@ -15,6 +15,8 @@ part 'member_picker_screen_stale_banner.dart';
 part 'member_picker_screen_message.dart';
 part 'member_picker_screen_member_row.dart';
 part 'member_picker_screen_account_chip.dart';
+part 'member_picker_screen_branch_chip.dart';
+part 'member_picker_screen_branch_sheet.dart';
 
 /// Step 1 of recording a payment (design P1): choose the member. Laid out
 /// as design B "search in the header" (owner 2026-12-14).
@@ -26,9 +28,15 @@ class MemberPickerScreen extends StatefulWidget {
     super.key,
     required this.directory,
     required this.onMemberChosen,
+    this.canChooseBranch = false,
   });
 
   final MemberDirectory directory;
+
+  /// A manager may record for any branch's members (banking PR #44): the
+  /// branch chip under the search chooses which (design A, Ben, 29 Dec
+  /// 2026). Collectors and agents keep to their own branch.
+  final bool canChooseBranch;
   final void Function(BuildContext context, CollectorMember member)
       onMemberChosen;
 
