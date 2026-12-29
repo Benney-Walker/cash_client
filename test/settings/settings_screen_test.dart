@@ -8,12 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
 
+/// Settings, design A "grouped list" (Ben, 29 Dec 2026).
 void main() {
   late MemoryThemeModeStore store;
   late ThemeController theme;
   late int signOuts;
 
-  Future<void> pumpSettings(WidgetTester tester, {ThemeMode? saved}) async {
+  Future<void> pumpSettings(
+    WidgetTester tester, {
+    ThemeMode? saved,
+  }) async {
     store = MemoryThemeModeStore(saved);
     theme = ThemeController(store);
     signOuts = 0;
@@ -32,48 +36,61 @@ void main() {
     );
   }
 
-  SegmentedButton<ThemeMode> picker(WidgetTester tester) =>
-      tester.widget(find.byKey(const Key('settings.themeMode')));
+  String themeName(WidgetTester tester) => tester
+      .widget<Text>(find.byKey(const Key('settings.themeName')))
+      .data!;
 
-  testWidgets('shows the three choices with the current one selected',
+  Future<void> openThemeChooser(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('settings.theme')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the Theme row shows the current choice', (tester) async {
+    await pumpSettings(tester);
+    expect(themeName(tester), 'System');
+  });
+
+  testWidgets('shows a saved choice', (tester) async {
+    await pumpSettings(tester, saved: ThemeMode.light);
+    expect(themeName(tester), 'Light');
+  });
+
+  testWidgets('the chooser shows the three choices and what they mean',
       (tester) async {
     await pumpSettings(tester);
+    await openThemeChooser(tester);
 
-    expect(find.text('System'), findsOneWidget);
-    expect(find.text('Light'), findsOneWidget);
-    expect(find.text('Dark'), findsOneWidget);
-    expect(picker(tester).selected, {ThemeMode.system});
+    for (final mode in ['system', 'light', 'dark']) {
+      expect(find.byKey(Key('settings.theme.$mode')), findsOneWidget);
+    }
     expect(find.textContaining("phone's light or dark"), findsOneWidget);
-  });
-
-  testWidgets('shows a saved choice as selected', (tester) async {
-    await pumpSettings(tester, saved: ThemeMode.light);
-
-    expect(picker(tester).selected, {ThemeMode.light});
     expect(find.textContaining('Always light'), findsOneWidget);
+    expect(find.text('Always dark.'), findsOneWidget);
   });
 
-  testWidgets('choosing dark applies and saves it', (tester) async {
+  testWidgets('choosing dark applies and saves it and closes the chooser',
+      (tester) async {
     await pumpSettings(tester);
+    await openThemeChooser(tester);
 
-    await tester.tap(find.text('Dark'));
+    await tester.tap(find.byKey(const Key('settings.theme.dark')));
     await tester.pumpAndSettle();
 
     expect(theme.mode, ThemeMode.dark);
     expect(store.mode, ThemeMode.dark);
-    expect(picker(tester).selected, {ThemeMode.dark});
-    expect(find.text('Always dark.'), findsOneWidget);
+    expect(find.byKey(const Key('settings.theme.dark')), findsNothing);
+    expect(themeName(tester), 'Dark');
   });
 
-  testWidgets('each choice is at least 48dp tall', (tester) async {
+  testWidgets('each choice and the Theme row are at least 48dp tall',
+      (tester) async {
     await pumpSettings(tester);
+    expect(tester.getSize(find.byKey(const Key('settings.theme'))).height,
+        greaterThanOrEqualTo(AppTheme.minTouchTarget));
+    await openThemeChooser(tester);
 
-    for (final label in ['System', 'Light', 'Dark']) {
-      final segment = find.ancestor(
-        of: find.text(label),
-        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-      );
-      expect(tester.getSize(segment.first).height,
+    for (final mode in ['system', 'light', 'dark']) {
+      expect(tester.getSize(find.byKey(Key('settings.theme.$mode'))).height,
           greaterThanOrEqualTo(AppTheme.minTouchTarget));
     }
   });
@@ -82,7 +99,7 @@ void main() {
     await pumpSettings(tester);
 
     expect(find.text('Kofi Mensah'), findsOneWidget);
-    expect(find.text('Staff ID STF001 · Collector'), findsOneWidget);
+    expect(find.text('Collector · Staff ID STF001'), findsOneWidget);
   });
 
   testWidgets('sign out calls back', (tester) async {
@@ -118,44 +135,51 @@ void main() {
     expect(find.text('KM'), findsOneWidget);
   });
 
-  testWidgets('the About card shows the installed version', (tester) async {
+  testWidgets('About shows the installed version', (tester) async {
     await pumpSettings(tester);
     final version = find.byKey(const Key('settings.version'));
 
     await tester.ensureVisible(version);
 
-    expect(find.text('1.0.0 (build 1)'), findsOneWidget);
+    expect(find.text('1.0.0'), findsOneWidget);
   });
 
-  testWidgets('fits a 360dp phone without overflow, in both themes',
-      (tester) async {
+  testWidgets('fits a 360dp phone without overflow, in both themes, '
+      'with large text too', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-      theme = ThemeController(MemoryThemeModeStore(mode));
-      await theme.load();
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: mode,
-          home: SettingsScreen(
-            theme: theme,
-            staffId: 'STF001',
-            staffName: 'KOFI MENSAH',
-            appInfo: testAppInfo,
-            onSignOut: () {},
+    for (final scale in [1.0, 1.6]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        theme = ThemeController(MemoryThemeModeStore(mode));
+        await theme.load();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: mode,
+            home: SettingsScreen(
+              theme: theme,
+              staffId: 'STF001',
+              staffName: 'KOFI MENSAH',
+              appInfo: testAppInfo.forCreditUnion(
+                name: 'Tarkwa Credit Union Cooperative',
+                backendBaseUrl: testBaseUrl,
+              ),
+              onSignOut: () {},
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
     }
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
   });
 
-  testWidgets('About names the credit union the phone is set up for',
+  testWidgets('Your work names the credit union the phone is set up for',
       (tester) async {
     final theme = ThemeController(MemoryThemeModeStore());
     await theme.load();

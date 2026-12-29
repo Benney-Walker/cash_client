@@ -1,7 +1,6 @@
 part of 'settings_screen.dart';
 
-/// The header band: the title, then the collector's initials, name and
-/// staff ID.
+/// The header band: the collector's initials, name and staff ID.
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({required this.staffId, required this.staffName});
 
@@ -19,18 +18,6 @@ class _ProfileHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              'Settings',
-              style: textTheme.titleLarge?.copyWith(
-                color: brand.onHeader,
-                fontWeight: FontWeight.w800,
-                fontSize: 22,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
           Row(
             children: [
               InitialsAvatar(
@@ -53,7 +40,7 @@ class _ProfileHeader extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Staff ID $staffId · Collector',
+                      'Collector · Staff ID $staffId',
                       key: const Key('settings.staffId'),
                       style: textTheme.bodySmall?.copyWith(
                         color: brand.onHeaderSubtle,

@@ -70,16 +70,10 @@ class AppInfo {
     );
   }
 
-  /// For example "1.0.0 (build 1)".
-  String get versionLabel {
-    if (version.isEmpty) {
-      return 'Unknown';
-    }
-    if (buildNumber.isEmpty) {
-      return version;
-    }
-    return '$version (build $buildNumber)';
-  }
+  /// The version alone, for example "1.0.0": the part of pubspec.yaml's
+  /// `version:` before the "+", which the build makes the app's version.
+  /// No build number (Ben, 29 Dec 2026).
+  String get versionLabel => version.isEmpty ? 'Unknown' : version;
 
   String get serverLabel =>
       apiBaseUrl.isEmpty ? 'Not set for this build' : apiBaseUrl;

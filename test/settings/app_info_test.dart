@@ -13,11 +13,8 @@ void main() {
         apiBaseUrl: apiBaseUrl,
       );
 
-  test('shows the version with its build number', () {
-    expect(info().versionLabel, '1.2.0 (build 7)');
-  });
-
-  test('leaves out a missing build number', () {
+  test('shows the version alone, without the build number', () {
+    expect(info().versionLabel, '1.2.0');
     expect(info(buildNumber: '').versionLabel, '1.2.0');
   });
 
