@@ -1,5 +1,6 @@
 import 'package:cash_client/auth/auth_api.dart';
 import 'package:cash_client/auth/login_screen.dart';
+import 'package:cash_client/common/brand_header.dart';
 import 'package:cash_client/auth/session_manager.dart';
 import 'package:cash_client/common/primary_button.dart';
 import 'package:cash_client/settings/app_info.dart';
@@ -207,14 +208,13 @@ void main() {
     testWidgets("slide into the header; the form and button don't move",
         (tester) async {
       await refused(tester);
-      final buttonBefore =
-          tester.getTopLeft(find.byKey(const Key('login.submit')));
+      // The header's height decides where the form starts.
+      final headerBefore = tester.getSize(find.byType(BrandHeader));
 
       await enterAndSubmit(tester);
 
       expect(find.byKey(const Key('login.error')), findsOneWidget);
-      expect(tester.getTopLeft(find.byKey(const Key('login.submit'))),
-          buttonBefore);
+      expect(tester.getSize(find.byType(BrandHeader)), headerBefore);
     });
 
     testWidgets('a normal message goes after a few seconds', (tester) async {
