@@ -61,6 +61,7 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   bool _wanted = false;
   bool _watching = false;
   StreamSubscription<LocationFix>? _tracking;
+  DateTime? _trackingSince;
   StreamSubscription<bool>? _service;
   DateTime? _lastTracked;
 
@@ -114,7 +115,7 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      checkAccess();
+      _recheckOnResume();
     }
   }
 
@@ -296,22 +297,58 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// With no point for this long while tracking, the stream is taken to
+  /// have stalled (Ben's phone, 28 Dec 2026: 2 points in 2½ hours).
+  static const stalledAfter = Duration(minutes: 15);
+
+  /// Back in the app: location may have changed, and tracking that ended
+  /// or stalled in the background starts again. Android only lets the
+  /// location service start while the app is on screen, so this is where.
+  Future<void> _recheckOnResume() async {
+    await checkAccess();
+    if (!_wanted || !isReady || _staffId() == null) {
+      return;
+    }
+    if (_tracking == null) {
+      _startTracking();
+      return;
+    }
+    final since = _trackingSince;
+    final lastPoint = _lastTracked;
+    final now = _now();
+    final stalled = since != null &&
+        now.difference(since) >= stalledAfter &&
+        (lastPoint == null || now.difference(lastPoint) >= stalledAfter);
+    if (stalled) {
+      debugPrint('Location tracking stalled; starting it again.');
+      _stopTracking();
+      _startTracking();
+    }
+  }
+
   void _startTracking() {
     if (_tracking != null) {
       return;
     }
     try {
+      _trackingSince = _now();
       _tracking = _platform.trackEvery(every).listen(
             _onFix,
-            // Permission taken away or location switched off: stop, and
-            // start again once it's back.
-            onError: (Object _) {
-              _stopTracking();
+            // A passing error doesn't stop tracking: only location switched
+            // off or permission taken away does, through the access check
+            // (before 29 Dec 2026 any error stopped it for the day).
+            onError: (Object error) {
+              debugPrint('Location tracking error: $error');
               checkAccess();
             },
-            onDone: _stopTracking,
+            // Ended by the phone: it starts again when the app comes back.
+            onDone: () {
+              debugPrint('Location tracking ended.');
+              _tracking = null;
+            },
           );
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Location tracking not started: $error');
       _tracking = null;
     }
   }
@@ -319,6 +356,7 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   void _stopTracking() {
     final tracking = _tracking;
     _tracking = null;
+    _trackingSince = null;
     tracking?.cancel();
   }
 
