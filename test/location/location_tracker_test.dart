@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cash_client/location/location_platform.dart';
 import 'package:cash_client/location/location_point.dart';
 import 'package:cash_client/location/location_tracker.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
@@ -282,6 +283,70 @@ void main() {
       platform.accessNow = LocationAccess.ready;
       await location.checkAccess();
       expect(location.isTracking, isTrue);
+    });
+
+    test('a passing error with location still on keeps tracking', () async {
+      final location = tracker();
+      await location.checkAccess();
+      location.track(true);
+      final stream = platform.activeTracking!;
+
+      stream.addError(Exception('no fix this time'));
+      await pumpEventQueue();
+
+      expect(location.isTracking, isTrue);
+      expect(platform.activeTracking, same(stream));
+      stream.add(FakeLocationPlatform.accraFix);
+      await pumpEventQueue();
+      expect(store.points, hasLength(1));
+    });
+
+    test('ended by the phone: starts again when the app comes back',
+        () async {
+      final location = tracker();
+      await location.checkAccess();
+      location.track(true);
+
+      await platform.activeTracking!.close();
+      await pumpEventQueue();
+      expect(location.isTracking, isFalse);
+
+      location.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(location.isTracking, isTrue);
+      expect(platform.tracking, hasLength(2));
+    });
+
+    test('no point for 15 minutes: started again when the app comes back',
+        () async {
+      final location = tracker();
+      await location.checkAccess();
+      location.track(true);
+      final first = platform.activeTracking!;
+      first.add(FakeLocationPlatform.accraFix);
+      await pumpEventQueue();
+
+      now = now.add(const Duration(minutes: 16));
+      location.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+
+      expect(platform.tracking, hasLength(2));
+      expect(first.hasListener, isFalse);
+      expect(location.isTracking, isTrue);
+    });
+
+    test('points coming in: nothing restarted on coming back', () async {
+      final location = tracker();
+      await location.checkAccess();
+      location.track(true);
+      now = now.add(const Duration(minutes: 16));
+      platform.activeTracking!.add(FakeLocationPlatform.accraFix);
+      await pumpEventQueue();
+
+      location.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+
+      expect(platform.tracking, hasLength(1));
     });
   });
 
