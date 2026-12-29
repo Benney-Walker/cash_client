@@ -76,6 +76,19 @@ class SqliteLocationStore implements LocationStore {
   }
 
   @override
+  Future<LocationPoint?> latest(String staffId) async {
+    final db = await _db.database;
+    final rows = await db.query(
+      'location_points',
+      where: 'staff_id = ?',
+      whereArgs: [staffId],
+      orderBy: 'recorded_at DESC, id DESC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : _point(rows.first);
+  }
+
+  @override
   Future<void> pruneSent(DateTime before) async {
     final db = await _db.database;
     await db.delete(

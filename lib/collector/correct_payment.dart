@@ -13,10 +13,10 @@ import 'record_payment_screen.dart';
 
 part 'correct_payment_screen_state.dart';
 
-/// Opens the correction for a payment still in its 5 minutes (design C1,
+/// Opens the correction for a payment still in its minute (design C1,
 /// owner decision 2026-11-24): the Record payment form, filled in, where
 /// the collector can change the amount or move it to the member's other
-/// account. The note stays as it was, and the 5 minutes don't restart.
+/// account. The note stays as it was, and the minute doesn't restart.
 ///
 /// The member's accounts come from the branch list saved on the phone; if
 /// the member isn't in it any more, only the amount can change.
@@ -50,7 +50,7 @@ Future<void> openCorrection(
   );
 }
 
-const _tooLate = "The 5 minutes are up, so this payment can't be changed. "
+const _tooLate = "The time to correct it is up, so this payment can't be changed. "
     "It's sent as it was.";
 
 Future<CollectorMember> _memberFor(

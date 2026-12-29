@@ -74,7 +74,7 @@ class _CorrectPaymentScreenState extends State<_CorrectPaymentScreen> {
               child: Text(
                 left > Duration.zero
                     ? '${formatCountdown(left)} left to correct'
-                    : "The 5 minutes are up: it's sent as it was",
+                    : "The time to correct it is up: it's sent as it was",
                 key: const Key('correct.timeLeft'),
                 style: textTheme.bodyMedium?.copyWith(
                   color: brand.onNote,

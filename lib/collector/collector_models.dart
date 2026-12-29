@@ -42,11 +42,12 @@ enum PaymentType {
 /// payment is PENDING during its 10-minute correction window, then
 /// COMPLETED (balance updated, member texted) or FAILED.
 /// How long a new payment stays on the phone before it's sent (owner
-/// decision 2026-11-23). During it the collector can correct the amount or
+/// decision 2026-11-23: 5 minutes; Ben cut it to 1 minute on 28 Dec 2026).
+/// During it the collector can correct the amount or
 /// the account in the app; it runs from when the payment was recorded, and
 /// a correction doesn't restart it (owner decision 2026-11-24). The backend
 /// counts no window: it applies a payment as soon as it arrives.
-const holdWindow = Duration(minutes: 5);
+const holdWindow = Duration(minutes: 1);
 
 /// A backend `LocalDateTime` such as `2026-11-15T10:10:00`, as a UTC
 /// [DateTime]. The backend's clock is Africa/Accra time, which is UTC all

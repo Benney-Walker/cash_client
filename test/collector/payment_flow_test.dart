@@ -218,24 +218,24 @@ void main() {
       return outbox;
     }
 
-    testWidgets('holds the payment 5 minutes with Correct', (tester) async {
+    testWidgets('holds the payment a minute with Correct', (tester) async {
       OutboxPayment? corrected;
       await pumpSaved(
         tester,
-        now: recorded.add(const Duration(minutes: 1, seconds: 30)),
+        now: recorded.add(const Duration(seconds: 30)),
         onCorrect: (p) => corrected = p,
       );
 
       expect(find.text('Saved on this phone'), findsOneWidget);
       expect(find.text('GH₵ 50.00'), findsOneWidget);
-      expect(find.text('Can correct · 3:30'), findsOneWidget);
+      expect(find.text('Can correct · 0:30'), findsOneWidget);
       expect(find.byKey(const Key('saved.cancel')), findsNothing);
 
       await tester.tap(find.byKey(const Key('saved.correct')));
       expect(corrected?.idempotencyKey, 'key-1');
     });
 
-    testWidgets('after the 5 minutes there is nothing left to correct',
+    testWidgets('after the minute there is nothing left to correct',
         (tester) async {
       await pumpSaved(tester, now: recorded.add(const Duration(minutes: 6)));
 

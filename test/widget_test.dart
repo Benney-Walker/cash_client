@@ -285,12 +285,10 @@ void main() {
   });
 
   group('offline payments', () {
-    // A payment recorded a minute ago: inside its 5 minutes for the rest of
-    // the test, so the sync leaves it alone.
+    // A payment recorded just now: inside its minute for the rest of the
+    // test, so the sync leaves it alone.
     MemoryOutboxStore oneWaiting() => MemoryOutboxStore([
-          queuedPayment(
-            createdAt: DateTime.now().subtract(const Duration(minutes: 1)),
-          ),
+          queuedPayment(createdAt: DateTime.now()),
         ]);
 
     testWidgets('without a connection, a payment is saved on the phone and '

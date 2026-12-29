@@ -143,7 +143,7 @@ class _PaymentSavedScreenState extends State<PaymentSavedScreen> {
                     _sent
                         ? "The server has the payment. The member's balance "
                             'is updated and they get an SMS.'
-                        : "It's kept on this phone for 5 minutes so you can "
+                        : "It's kept on this phone for 1 minute so you can "
                             "correct it, then sent once you're online. The "
                             "member's balance and SMS follow when the "
                             'server has it. You can follow it in Outbox on '

@@ -11,11 +11,11 @@ import 'package:http/http.dart' as http;
 import '../support/fakes.dart';
 
 void main() {
-  // 10:30 UTC on the day; payments recorded before 10:25 are past their
-  // 5 minutes on the phone.
+  // 10:30 UTC on the day; payments recorded before 10:29 are past their
+  // minute on the phone.
   final now = DateTime.utc(2026, 11, 15, 10, 30);
   final due = now.subtract(const Duration(minutes: 15));
-  final notDue = now.subtract(const Duration(minutes: 2));
+  final notDue = now.subtract(const Duration(seconds: 30));
 
   late MemoryOutboxStore store;
   late FakeNotifications notifications;
@@ -54,7 +54,7 @@ void main() {
         return http.Response(paymentBody(idempotencyKey: key), 200);
       });
 
-  test('sends a payment once its 5 minutes are up, with its phone times',
+  test('sends a payment once its minute is up, with its phone times',
       () async {
     await store.add(queuedPayment(key: 'a', createdAt: due));
     final backend = FakeCollectorBackend.working();
@@ -69,7 +69,7 @@ void main() {
     expect(body['updatedAt'], '2026-11-15T10:15:00');
   });
 
-  test('a payment still inside its 5 minutes waits', () async {
+  test('a payment still inside its minute waits', () async {
     await store.add(queuedPayment(key: 'a', createdAt: notDue));
     final backend = FakeCollectorBackend.working();
 
@@ -222,7 +222,7 @@ void main() {
       type: PaymentType.shares,
       accountNumber: '3002345678',
       amount: const Cedis.pesewas(7000),
-      updatedAt: notDue.add(const Duration(minutes: 1)),
+      updatedAt: notDue.add(const Duration(seconds: 20)),
     );
     final backend = FakeCollectorBackend.working();
     final later = PaymentSync(
@@ -239,8 +239,8 @@ void main() {
     expect(body['type'], 'SHARES');
     expect(body['accountNumber'], '3002345678');
     expect(body['amount'], 70);
-    expect(body['createdAt'], '2026-11-15T10:28:00');
-    expect(body['updatedAt'], '2026-11-15T10:29:00');
+    expect(body['createdAt'], '2026-11-15T10:29:30');
+    expect(body['updatedAt'], '2026-11-15T10:29:50');
   });
 
   test('before submitting, held payments are sent early too', () async {
@@ -253,7 +253,7 @@ void main() {
     expect(store.all, isEmpty);
   });
 
-  test('a correction is refused once the 5 minutes are up or while sending',
+  test('a correction is refused once the minute is up or while sending',
       () async {
     await store.add(queuedPayment(key: 'late', createdAt: due));
     await store.add(queuedPayment(key: 'sending', createdAt: notDue));

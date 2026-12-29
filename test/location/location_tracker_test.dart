@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cash_client/location/location_platform.dart';
 import 'package:cash_client/location/location_point.dart';
 import 'package:cash_client/location/location_tracker.dart';
@@ -42,17 +44,116 @@ void main() {
       expect(point.recordedAt, now);
     });
 
-    test('no reading (indoors): a point from the last 10 minutes is enough',
+    test("with a point from the last 5 minutes, doesn't wait for the reading",
         () async {
       final location = tracker();
       await location.checkAccess();
       await location.paymentPoint('pay-1');
-      platform.fix = null;
-      now = now.add(const Duration(minutes: 9));
+      now = now.add(const Duration(minutes: 4));
+      final reading = Completer<LocationFix>();
+      platform.slowFix = reading;
 
       await location.paymentPoint('pay-2');
+      expect(store.points, hasLength(1), reason: 'returned before the reading');
 
-      expect(store.points, hasLength(1));
+      reading.complete(FakeLocationPlatform.accraFix);
+      await pumpEventQueue();
+      expect(store.points.last.paymentKey, 'pay-2');
+      expect(store.points.last.trigger, LocationTrigger.payment);
+    });
+
+    test('without a recent point, waits for the reading', () async {
+      final location = tracker();
+      await location.checkAccess();
+      final reading = Completer<LocationFix>();
+      platform.slowFix = reading;
+
+      var done = false;
+      final saving = location.paymentPoint('pay-1').then((_) => done = true);
+      await pumpEventQueue();
+      expect(done, isFalse);
+
+      reading.complete(FakeLocationPlatform.accraFix);
+      await saving;
+      expect(store.points.single.paymentKey, 'pay-1');
+    });
+
+    test('no reading (indoors): a point from the last 5 minutes is enough, '
+        'and the payment still gets its own point, copied from it', () async {
+      final location = tracker();
+      await location.checkAccess();
+      await location.paymentPoint('pay-1');
+      final tracked = store.points.single;
+      platform.fix = null;
+      now = now.add(const Duration(minutes: 4));
+
+      await location.paymentPoint('pay-2');
+      await pumpEventQueue();
+
+      final copy = store.points.last;
+      expect(store.points, hasLength(2));
+      expect(copy.paymentKey, 'pay-2');
+      expect(copy.trigger, LocationTrigger.payment);
+      expect(copy.latitude, tracked.latitude);
+      expect(copy.recordedAt, tracked.recordedAt);
+    });
+
+    test("no reading: the phone's recent last known position is the "
+        "payment's point, at the time it was taken", () async {
+      final location = tracker();
+      await location.checkAccess();
+      await location.paymentPoint('pay-1');
+      platform.fix = null;
+      now = now.add(const Duration(minutes: 4));
+      final takenAt = now.subtract(const Duration(minutes: 1));
+      platform.lastKnown = LocationFix(
+        latitude: 5.31,
+        longitude: -1.98,
+        accuracyMeters: 30,
+        takenAt: takenAt,
+      );
+
+      await location.paymentPoint('pay-2');
+      await pumpEventQueue();
+
+      final point = store.points.last;
+      expect(point.paymentKey, 'pay-2');
+      expect(point.latitude, 5.31);
+      expect(point.recordedAt, takenAt);
+    });
+
+    test('no reading and no recent point, but a recent last known position: '
+        'saved with it', () async {
+      final location = tracker();
+      await location.checkAccess();
+      platform.fix = null;
+      platform.lastKnown = LocationFix(
+        latitude: 5.31,
+        longitude: -1.98,
+        accuracyMeters: 30,
+        takenAt: now.subtract(const Duration(minutes: 2)),
+      );
+
+      await location.paymentPoint('pay-1');
+
+      expect(store.points.single.paymentKey, 'pay-1');
+    });
+
+    test('an old last known position is not used', () async {
+      final location = tracker();
+      await location.checkAccess();
+      platform.fix = null;
+      platform.lastKnown = LocationFix(
+        latitude: 5.31,
+        longitude: -1.98,
+        accuracyMeters: 30,
+        takenAt: now.subtract(const Duration(minutes: 6)),
+      );
+
+      await expectLater(
+        location.paymentPoint('pay-1'),
+        throwsA(same(LocationUnavailable.noFix)),
+      );
     });
 
     test('no reading and nothing recent: not saved, and says why', () async {
@@ -60,7 +161,7 @@ void main() {
       await location.checkAccess();
       await location.paymentPoint('pay-1');
       platform.fix = null;
-      now = now.add(const Duration(minutes: 11));
+      now = now.add(const Duration(minutes: 6));
 
       await expectLater(
         location.paymentPoint('pay-2'),

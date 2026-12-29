@@ -10,7 +10,7 @@ import 'payment_saved_screen.dart';
 import 'record_payment_screen.dart';
 
 /// Opens the record-payment flow (design P1): choose member → type and
-/// amount → confirm → saved on the phone, held 5 minutes for corrections
+/// amount → confirm → saved on the phone, held a minute for corrections
 /// (design C1), then sent.
 ///
 /// [beforeSave] runs with the payment's idempotency key when the collector
@@ -19,7 +19,7 @@ import 'record_payment_screen.dart';
 /// the confirm screen shows why (`LocationUnavailable`'s message).
 ///
 /// [onSaved] runs once a payment is in the outbox, so the sync can arrange
-/// to send it when its 5 minutes are up.
+/// to send it when its minute is up.
 ///
 /// The screens are pushed on top of the tabs, so if the session ends part
 /// way through, the app's auth gate closes them all.

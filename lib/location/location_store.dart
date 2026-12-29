@@ -25,6 +25,9 @@ abstract interface class LocationStore {
   /// When [staffId]'s latest point was taken, sent or not.
   Future<DateTime?> latestRecordedAt(String staffId);
 
+  /// [staffId]'s latest point, sent or not; null if there's none.
+  Future<LocationPoint?> latest(String staffId);
+
   /// Deletes points sent before [before]; they're only kept for
   /// [latestRecordedAt].
   Future<void> pruneSent(DateTime before);

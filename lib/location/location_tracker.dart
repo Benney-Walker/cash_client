@@ -47,9 +47,10 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   /// How long a payment waits for a fresh reading.
   static const fixTimeLimit = Duration(seconds: 20);
 
-  /// Without a fresh reading, a point this recent is enough for a payment
-  /// (owner decision 2026-11-24). Well inside the backend's 15 minutes.
-  static const recentEnough = Duration(minutes: 10);
+  /// A point this recent covers a payment without waiting for a fresh
+  /// reading (owner decision 2026-11-24: 10 minutes; Ben cut it to 5 on
+  /// 28 Dec 2026). Well inside the backend's 15 minutes.
+  static const recentEnough = Duration(minutes: 5);
 
   /// Runs after each regular point is saved, so it can be sent straight
   /// away. Set by the app once the sync exists.
@@ -165,13 +166,18 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
     _apply();
   }
 
-  /// Takes the point that goes with a payment, before it's saved, under the
+  /// Covers a payment with a location point, before it's saved, under the
   /// payment's idempotency key.
   ///
+  /// With a point from the last [recentEnough] (tracking takes one every
+  /// [every]), the payment needn't wait: this returns at once and the fresh
+  /// reading follows in the background (Ben, 28 Dec 2026: saving was slow
+  /// while it waited up to [fixTimeLimit] for a reading). Without one, it
+  /// waits for the reading.
+  ///
   /// Throws [LocationUnavailable] when location is off or not allowed, or
-  /// when no reading comes and the last point is older than
-  /// [recentEnough]: the backend would refuse that payment, so it isn't
-  /// saved.
+  /// when there's no recent point and no reading comes: the backend would
+  /// refuse that payment, so it isn't saved.
   Future<void> paymentPoint(String paymentKey) async {
     final staffId = _staffId();
     if (staffId == null) {
@@ -181,28 +187,94 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
       throw LocationUnavailable.off;
     }
 
-    LocationFix? fix;
+    final paidAt = _now();
+    if (await _hasRecentPoint(staffId)) {
+      unawaited(_savePaymentPointLater(staffId, paymentKey, paidAt));
+      return;
+    }
+    final fix = await _freshFix() ?? await _recentLastKnown(paidAt);
+    if (fix == null) {
+      throw LocationUnavailable.noFix;
+    }
+    await _save(staffId, fix, LocationTrigger.payment, paymentKey);
+  }
+
+  /// Whether a position taken [at] covers a payment at [now].
+  static bool _isRecent(DateTime at, DateTime now) =>
+      now.difference(at) <= recentEnough &&
+      !at.isAfter(now.add(const Duration(minutes: 1)));
+
+  /// A point from the last [recentEnough], which covers a payment now.
+  Future<bool> _hasRecentPoint(String staffId) async {
+    final DateTime? latest;
     try {
-      fix = await _platform
+      latest = await _store.latestRecordedAt(staffId);
+    } catch (error) {
+      debugPrint('Latest location point not read: $error');
+      return false;
+    }
+    return latest != null && _isRecent(latest, _now());
+  }
+
+  /// The phone's last known position, if it was taken within
+  /// [recentEnough] of [paidAt].
+  Future<LocationFix?> _recentLastKnown(DateTime paidAt) async {
+    try {
+      final known = await _platform.lastKnownFix();
+      final takenAt = known?.takenAt;
+      return takenAt != null && _isRecent(takenAt, paidAt) ? known : null;
+    } catch (error) {
+      debugPrint('No last known position: $error');
+      return null;
+    }
+  }
+
+  /// A fresh reading, or null when none comes in time (indoors, say).
+  Future<LocationFix?> _freshFix() async {
+    try {
+      return await _platform
           .currentFix(fixTimeLimit)
           .timeout(fixTimeLimit + const Duration(seconds: 5));
-    } catch (_) {
-      fix = null;
+    } catch (error) {
+      debugPrint('No location reading: $error');
+      return null;
     }
-    if (fix != null) {
-      await _save(staffId, fix, LocationTrigger.payment, paymentKey);
-      return;
-    }
+  }
 
-    // Indoors, say. A recent regular point still covers the payment.
-    final now = _now();
-    final latest = await _store.latestRecordedAt(staffId);
-    if (latest != null &&
-        now.difference(latest) <= recentEnough &&
-        !latest.isAfter(now.add(const Duration(minutes: 1)))) {
-      return;
+  /// The payment is already saved and covered by a recent point. Its own
+  /// point, which puts it on the office's map, comes from a fresh reading;
+  /// without one (indoors, say), from the phone's last known position; and
+  /// failing that, a copy of the latest tracked point (Ben, 29 Dec 2026:
+  /// payments had no pins). An unsaved one is only logged.
+  Future<void> _savePaymentPointLater(
+    String staffId,
+    String paymentKey,
+    DateTime paidAt,
+  ) async {
+    try {
+      final fix = await _freshFix() ?? await _recentLastKnown(paidAt);
+      if (fix != null) {
+        await _save(staffId, fix, LocationTrigger.payment, paymentKey);
+        return;
+      }
+      final tracked = await _store.latest(staffId);
+      if (tracked != null && _isRecent(tracked.recordedAt, paidAt)) {
+        await _store.add(
+          staffId,
+          LocationPoint(
+            latitude: tracked.latitude,
+            longitude: tracked.longitude,
+            accuracyMeters: tracked.accuracyMeters,
+            batteryPercent: tracked.batteryPercent,
+            trigger: LocationTrigger.payment,
+            paymentKey: paymentKey,
+            recordedAt: tracked.recordedAt,
+          ),
+        );
+      }
+    } catch (error) {
+      debugPrint('Payment location point not saved: $error');
     }
-    throw LocationUnavailable.noFix;
   }
 
   void _setAccess(LocationAccess access) {
@@ -291,8 +363,8 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
         trigger: trigger,
         paymentKey: paymentKey,
         // The phone's clock, like the payment's createdAt it's checked
-        // against.
-        recordedAt: _now().toUtc(),
+        // against; a remembered position keeps the time it was taken.
+        recordedAt: fix.takenAt ?? _now().toUtc(),
       ),
     );
   }

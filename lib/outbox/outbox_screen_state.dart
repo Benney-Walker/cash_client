@@ -141,7 +141,7 @@ class _OutboxScreenState extends State<OutboxScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Payments are sent when their 5 minutes are up and '
+                        'Payments are sent when their minute is up and '
                         "the phone is online, even when the app is closed. "
                         'Refused payments are tried again each time.',
                         style: textTheme.bodySmall?.copyWith(

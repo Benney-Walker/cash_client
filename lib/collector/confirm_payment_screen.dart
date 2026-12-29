@@ -21,7 +21,7 @@ part 'confirm_payment_screen_error_banner.dart';
 ///
 /// Paying into the wrong account is the costliest mistake a collector can
 /// make, so the payment is only recorded from here. It's saved on the phone
-/// and held for 5 minutes, when it can still be corrected, then sent (owner
+/// and held for a minute, when it can still be corrected, then sent (owner
 /// decision 2026-11-23); the backend's answer, including any refusal, comes
 /// then, through the Outbox. Recording also takes the payment's location
 /// point, which can take up to 20 seconds; without a location the payment

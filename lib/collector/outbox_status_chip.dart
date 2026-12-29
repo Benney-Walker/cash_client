@@ -1,7 +1,7 @@
 part of 'payment_saved_screen.dart';
 
 /// A payment's state on the phone, as an icon and a label, never colour
-/// alone: "Can correct · 4:12" in its 5 minutes, "Sends when online" after,
+/// alone: "Can correct · 4:12" in its minute, "Sends when online" after,
 /// "Refused" once the server turned it down, "Sent" once it has it.
 class OutboxStatusChip extends StatelessWidget {
   const OutboxStatusChip({super.key, required this.payment, required this.now})
