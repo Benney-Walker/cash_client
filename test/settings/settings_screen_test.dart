@@ -144,6 +144,18 @@ void main() {
     expect(find.text('1.0.0'), findsOneWidget);
   });
 
+  testWidgets('Powered by Bynex Labs sits right-aligned under the version',
+      (tester) async {
+    await pumpSettings(tester);
+    final poweredBy = find.byKey(const Key('settings.poweredBy'));
+    final version = find.byKey(const Key('settings.version'));
+
+    expect(tester.getTopLeft(poweredBy).dy,
+        greaterThan(tester.getBottomLeft(version).dy));
+    expect(tester.getTopRight(poweredBy).dx,
+        closeTo(tester.getTopRight(version).dx, 24));
+  });
+
   testWidgets('fits a 360dp phone without overflow, in both themes, '
       'with large text too', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
