@@ -68,6 +68,21 @@ class DeviceLocationPlatform implements LocationPlatform {
   }
 
   @override
+  Future<LocationFix?> lastKnownFix() async {
+    final position = await Geolocator.getLastKnownPosition();
+    if (position == null) {
+      return null;
+    }
+    final fix = _fix(position);
+    return LocationFix(
+      latitude: fix.latitude,
+      longitude: fix.longitude,
+      accuracyMeters: fix.accuracyMeters,
+      takenAt: position.timestamp.toUtc(),
+    );
+  }
+
+  @override
   Stream<bool> serviceChanges() => Geolocator.getServiceStatusStream()
       .map((status) => status == ServiceStatus.enabled);
 

@@ -70,6 +70,20 @@ class MemoryLocationStore implements LocationStore {
   }
 
   @override
+  Future<LocationPoint?> latest(String staffId) async {
+    LocationPoint? latest;
+    for (final r in rows) {
+      if (r.staffId != staffId) {
+        continue;
+      }
+      if (latest == null || !r.point.recordedAt.isBefore(latest.recordedAt)) {
+        latest = r.point;
+      }
+    }
+    return latest;
+  }
+
+  @override
   Future<void> pruneSent(DateTime before) async {
     rows.removeWhere((r) => r.sentAt != null && r.sentAt!.isBefore(before));
   }

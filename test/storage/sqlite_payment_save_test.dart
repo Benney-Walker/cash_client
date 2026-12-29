@@ -73,6 +73,28 @@ void main() {
     await database.close();
   });
 
+  test('the latest point is the newest one', () async {
+    final database = AppDatabase(fileName: await freshFileName());
+    final store = SqliteLocationStore(database);
+    await store.add(staffId, paymentPoint('key-1'));
+    await store.add(
+      staffId,
+      LocationPoint(
+        latitude: 5.4,
+        longitude: -1.9,
+        accuracyMeters: 8,
+        trigger: LocationTrigger.every5Min,
+        recordedAt: now.add(const Duration(minutes: 5)),
+      ),
+    );
+
+    final latest = await store.latest(staffId);
+
+    expect(latest?.latitude, 5.4);
+    expect(await store.latest('someone-else'), isNull);
+    await database.close();
+  });
+
   test('the same key twice keeps one payment', () async {
     final database = AppDatabase(fileName: await freshFileName());
 

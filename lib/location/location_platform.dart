@@ -26,6 +26,10 @@ abstract interface class LocationPlatform {
   /// A fresh reading, or an error if none comes within [timeLimit].
   Future<LocationFix> currentFix(Duration timeLimit);
 
+  /// The position the phone last had, with when it was taken, at once and
+  /// without a new reading; null if it has none.
+  Future<LocationFix?> lastKnownFix();
+
   /// True when location is turned on, false when off.
   Stream<bool> serviceChanges();
 

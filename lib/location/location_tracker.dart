@@ -187,16 +187,22 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
       throw LocationUnavailable.off;
     }
 
+    final paidAt = _now();
     if (await _hasRecentPoint(staffId)) {
-      unawaited(_savePaymentPointLater(staffId, paymentKey));
+      unawaited(_savePaymentPointLater(staffId, paymentKey, paidAt));
       return;
     }
-    final fix = await _freshFix();
+    final fix = await _freshFix() ?? await _recentLastKnown(paidAt);
     if (fix == null) {
       throw LocationUnavailable.noFix;
     }
     await _save(staffId, fix, LocationTrigger.payment, paymentKey);
   }
+
+  /// Whether a position taken [at] covers a payment at [now].
+  static bool _isRecent(DateTime at, DateTime now) =>
+      now.difference(at) <= recentEnough &&
+      !at.isAfter(now.add(const Duration(minutes: 1)));
 
   /// A point from the last [recentEnough], which covers a payment now.
   Future<bool> _hasRecentPoint(String staffId) async {
@@ -207,10 +213,20 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
       debugPrint('Latest location point not read: $error');
       return false;
     }
-    final now = _now();
-    return latest != null &&
-        now.difference(latest) <= recentEnough &&
-        !latest.isAfter(now.add(const Duration(minutes: 1)));
+    return latest != null && _isRecent(latest, _now());
+  }
+
+  /// The phone's last known position, if it was taken within
+  /// [recentEnough] of [paidAt].
+  Future<LocationFix?> _recentLastKnown(DateTime paidAt) async {
+    try {
+      final known = await _platform.lastKnownFix();
+      final takenAt = known?.takenAt;
+      return takenAt != null && _isRecent(takenAt, paidAt) ? known : null;
+    } catch (error) {
+      debugPrint('No last known position: $error');
+      return null;
+    }
   }
 
   /// A fresh reading, or null when none comes in time (indoors, say).
@@ -225,15 +241,37 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// The payment is already saved and covered by a recent point; its own
-  /// reading is extra, so a missing or unsaved one is only logged.
-  Future<void> _savePaymentPointLater(String staffId, String paymentKey) async {
-    final fix = await _freshFix();
-    if (fix == null) {
-      return;
-    }
+  /// The payment is already saved and covered by a recent point. Its own
+  /// point, which puts it on the office's map, comes from a fresh reading;
+  /// without one (indoors, say), from the phone's last known position; and
+  /// failing that, a copy of the latest tracked point (Ben, 29 Dec 2026:
+  /// payments had no pins). An unsaved one is only logged.
+  Future<void> _savePaymentPointLater(
+    String staffId,
+    String paymentKey,
+    DateTime paidAt,
+  ) async {
     try {
-      await _save(staffId, fix, LocationTrigger.payment, paymentKey);
+      final fix = await _freshFix() ?? await _recentLastKnown(paidAt);
+      if (fix != null) {
+        await _save(staffId, fix, LocationTrigger.payment, paymentKey);
+        return;
+      }
+      final tracked = await _store.latest(staffId);
+      if (tracked != null && _isRecent(tracked.recordedAt, paidAt)) {
+        await _store.add(
+          staffId,
+          LocationPoint(
+            latitude: tracked.latitude,
+            longitude: tracked.longitude,
+            accuracyMeters: tracked.accuracyMeters,
+            batteryPercent: tracked.batteryPercent,
+            trigger: LocationTrigger.payment,
+            paymentKey: paymentKey,
+            recordedAt: tracked.recordedAt,
+          ),
+        );
+      }
     } catch (error) {
       debugPrint('Payment location point not saved: $error');
     }
@@ -325,8 +363,8 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
         trigger: trigger,
         paymentKey: paymentKey,
         // The phone's clock, like the payment's createdAt it's checked
-        // against.
-        recordedAt: _now().toUtc(),
+        // against; a remembered position keeps the time it was taken.
+        recordedAt: fix.takenAt ?? _now().toUtc(),
       ),
     );
   }
