@@ -269,7 +269,7 @@ void main() {
   testWidgets('shows the app version and the trust line', (tester) async {
     await pumpLogin(tester, fakeAuthApi(200, loginBody()));
 
-    expect(find.text('Version 1.0.0 (build 1) · Powered by Bynex Labs'),
+    expect(find.text('Version 1.0.0 · Powered by Bynex Labs'),
         findsOneWidget);
     expect(find.text('Collectors only'), findsOneWidget);
     expect(find.text('Protected'), findsOneWidget);

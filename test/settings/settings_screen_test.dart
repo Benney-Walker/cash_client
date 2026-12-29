@@ -141,7 +141,7 @@ void main() {
 
     await tester.ensureVisible(version);
 
-    expect(find.text('1.0.0 (build 1)'), findsOneWidget);
+    expect(find.text('1.0.0'), findsOneWidget);
   });
 
   testWidgets('fits a 360dp phone without overflow, in both themes, '
