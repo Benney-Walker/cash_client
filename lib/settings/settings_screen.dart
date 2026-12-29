@@ -55,11 +55,14 @@ class SettingsScreen extends StatelessWidget {
     final location = this.location;
     final outbox = this.outbox;
     return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          _ProfileHeader(staffId: staffId, staffName: staffName),
-          Padding(
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: _ProfileHeader(staffId: staffId, staffName: staffName),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppTheme.pagePadding - 4,
                 20,
@@ -154,7 +157,8 @@ class SettingsScreen extends StatelessWidget {
                           ),
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const Spacer(),
+                  const SizedBox(height: 28),
                   OutlinedButton(
                     key: const Key('settings.signOut'),
                     onPressed: onSignOut,
@@ -167,6 +171,7 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ),
         ],
       ),
     );
