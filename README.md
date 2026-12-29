@@ -233,12 +233,13 @@ The geolocator and battery code isn't covered by tests (it needs a phone); the t
 
 ## Settings
 
-The Settings tab (`lib/settings/`), design A, "profile in the header" (14 Dec 2026):
+The Settings tab (`lib/settings/`), design A, "grouped list" (Ben, 29 Dec 2026; it replaced the 14 Dec "profile in the header" page):
 
-- **Profile:** in the header band, the collector's initials (in the mark colours, like the "CC" mark), name and "Staff ID … · Collector".
-- **Appearance:** System (follow the phone, the default), Light or Dark. The change applies straight away and is saved on the phone with `shared_preferences`, then read before the first frame at launch so the app doesn't flash the wrong theme. It's a phone setting, not tied to the collector, so it stays after sign-out.
-- **About:** the installed app version, read with `package_info_plus` (the same value as the sign-in screen's corner).
-- **Sign out**, outlined in red. The screen has no main action, so no main button.
+- **Header band:** the collector's initials (in the mark colours, like the "CC" mark), name and "Collector · Staff ID …".
+- **Your work:** the credit union the phone is set up for; Location (Recording, On, or Off in red); Waiting to send (All sent, how many payments are on the phone, and how many were refused, in red).
+- **Display:** Theme shows the choice; tapping it opens a chooser with System (follow the phone, the default), Light or Dark and what each means. The change applies straight away and is saved on the phone with `shared_preferences`, then read before the first frame at launch so the app doesn't flash the wrong theme. It's a phone setting, not tied to the collector, so it stays after sign-out.
+- **About:** the version alone, such as "1.0.0", without the build number (Ben, 29 Dec 2026). It's the part of `pubspec.yaml`'s `version:` before the "+", which the build makes the app's version; the app reads it with `package_info_plus`. The sign-in, setup and suspended footers show the same.
+- Rows sit in rounded groups with yellow icon tiles; **Sign out** stands apart at the bottom, outlined in red.
 
 ## Theme
 
