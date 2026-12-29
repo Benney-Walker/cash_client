@@ -9,6 +9,7 @@ part 'collector_payment.dart';
 part 'collector_day_summary.dart';
 part 'submission_status.dart';
 part 'day_submission.dart';
+part 'branch.dart';
 
 /// The two kinds of payment a collector takes (backend `CollectorPaymentType`):
 /// a deposit into the member's savings account, or a share purchase into

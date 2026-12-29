@@ -54,6 +54,8 @@ class HomeScreen extends StatelessWidget {
     required this.onSeeAll,
     required this.onRecordDeposit,
     required this.onSubmitDay,
+    this.roleName,
+    this.submitsDay = true,
     this.outboxWaiting = 0,
     this.outboxRefused = 0,
     this.onOpenOutbox,
@@ -66,6 +68,15 @@ class HomeScreen extends StatelessWidget {
 
   /// As the backend returns it, which is upper case.
   final String staffName;
+
+  /// "Manager" or "Agent", shown as a badge by the name; null for a
+  /// collector.
+  final String? roleName;
+
+  /// Collectors submit their day; managers and agents don't (banking PR
+  /// #44): for them the second tile is the Outbox (Ben, option B, 29 Dec
+  /// 2026) and the Outbox row goes.
+  final bool submitsDay;
 
   /// Opens the full history.
   final VoidCallback onSeeAll;
@@ -105,7 +116,11 @@ class HomeScreen extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           children: [
-            _HomeHeader(greeting: greetingFor(now()), name: staffName),
+            _HomeHeader(
+              greeting: greetingFor(now()),
+              name: staffName,
+              roleName: roleName,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppTheme.pagePadding,
@@ -123,12 +138,16 @@ class HomeScreen extends StatelessWidget {
                     onRecordDeposit: onRecordDeposit,
                     onTurnOnLocation: onTurnOnLocation,
                     onSubmitDay: onSubmitDay,
+                    submitsDay: submitsDay,
+                    outboxCount: outboxWaiting + outboxRefused,
+                    outboxRefused: outboxRefused,
+                    onOpenOutbox: onOpenOutbox,
                   ),
                   if (locationOff) ...[
                     const SizedBox(height: 8),
                     const _LocationOff(),
                   ],
-                  if (outboxWaiting + outboxRefused > 0) ...[
+                  if (submitsDay && outboxWaiting + outboxRefused > 0) ...[
                     const SizedBox(height: 14),
                     _OutboxRow(
                       waiting: outboxWaiting,

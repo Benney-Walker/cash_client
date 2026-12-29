@@ -121,6 +121,25 @@ const collectorSession = AuthSession(
   refreshToken: 'refresh-token',
 );
 
+const managerSession = AuthSession(
+  staffId: 'STF010',
+  staffName: 'ESI ASANTE',
+  roles: ['MANAGER'],
+  accessToken: 'access-token',
+  refreshToken: 'refresh-token',
+);
+
+const agentSession = AuthSession(
+  staffId: 'STF020',
+  staffName: 'YAW DARKO',
+  roles: ['AGENT'],
+  accessToken: 'access-token',
+  refreshToken: 'refresh-token',
+);
+
+const tarkwaBranch = Branch(id: 'b-tarkwa', name: 'Tarkwa');
+const takoradiBranch = Branch(id: 'b-takoradi', name: 'Takoradi');
+
 const amaOwusu = CollectorMember(
   name: 'Ama Owusu',
   accounts: [

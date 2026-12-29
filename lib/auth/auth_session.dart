@@ -29,6 +29,21 @@ class AuthSession {
   /// `Roles.COLLECTOR` enum.
   bool get isCollector => roles.contains('COLLECTOR');
 
+  bool get isManager => roles.contains('MANAGER');
+  bool get isAgent => roles.contains('AGENT');
+
+  /// Collectors, and since the banking backend's PR #44 (29 Dec 2026) agents
+  /// and managers too, who record payments but don't submit a day.
+  bool get canUseMobileApp => isCollector || isAgent || isManager;
+
+  /// "Manager", "Agent" or "Collector", for Home and Settings; a manager
+  /// who is also an agent is a manager.
+  String get roleName => isManager
+      ? 'Manager'
+      : isAgent
+          ? 'Agent'
+          : 'Collector';
+
   /// Parses the login response body. Returns null if a required field is
   /// missing or has the wrong type.
   static AuthSession? fromLoginResponse(

@@ -85,6 +85,8 @@ class _HomeShellState extends State<HomeShell> {
       // The payment's own location point (D34), taken before it's saved.
       beforeSave: services.location.paymentPoint,
       onSaved: services.sync.paymentQueued,
+      // Managers may record for any branch's members (banking PR #44).
+      canChooseBranch: widget.session.isManager,
     );
   }
 
@@ -178,6 +180,10 @@ class _HomeShellState extends State<HomeShell> {
                 today: services.today.view,
                 onRefresh: _refreshToday,
                 staffName: widget.session.staffName,
+                roleName: widget.session.isCollector
+                    ? null
+                    : widget.session.roleName,
+                submitsDay: widget.session.isCollector,
                 onSeeAll: () => _select(_history),
                 onRecordDeposit: _recordDeposit,
                 onSubmitDay: _submitDay,
@@ -198,6 +204,7 @@ class _HomeShellState extends State<HomeShell> {
             staffName: widget.session.staffName,
             appInfo: widget.appInfo,
             onSignOut: _signOut,
+            roleName: widget.session.roleName,
             location: widget.services.location,
             outbox: widget.services.outbox,
           ),

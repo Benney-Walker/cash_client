@@ -1,16 +1,18 @@
 import '../api/api_exception.dart';
 import 'device_id.dart';
 
-/// Thrown when someone without the COLLECTOR role signs in. Administrators
-/// and agents use the desktop app.
-class NotCollectorException implements Exception {
-  const NotCollectorException();
+/// Thrown when an account with none of the mobile app's roles (collector,
+/// agent, manager) signs in.
+class NoMobileRoleException implements Exception {
+  const NoMobileRoleException();
 }
+
+const _noMobileRoleMessage = "This account can't use the mobile app.";
 
 /// What to tell the collector when sign-in fails.
 String signInErrorMessage(Object error) {
-  if (error is NotCollectorException) {
-    return 'This app is for collectors. Administrators and agents use the desktop app.';
+  if (error is NoMobileRoleException) {
+    return _noMobileRoleMessage;
   }
   if (error is DeviceIdUnavailable) {
     return "Couldn't read this phone's ID, which signing in needs. Restart the "
@@ -19,11 +21,10 @@ String signInErrorMessage(Object error) {
   if (error is ApiException) {
     return switch (error.failure) {
       ApiFailure.unauthorized => 'Wrong staff ID or password.',
-      // The collector sign-in endpoint answers 403 for valid accounts that
-      // aren't collectors, and for a collector whose day was approved
-      // ("…You can sign in again tomorrow"). Its own message says which.
-      ApiFailure.forbidden => error.message ??
-          'This app is for collectors. Administrators and agents use the desktop app.',
+      // A collector whose day was approved ("…You can sign in again
+      // tomorrow"), a phone tied to someone else, a locked account: the
+      // backend's own message says which.
+      ApiFailure.forbidden => error.message ?? _noMobileRoleMessage,
       ApiFailure.serviceSuspended =>
         "This credit union's access is suspended. Contact Bynex Labs.",
       ApiFailure.notFound || ApiFailure.conflict =>

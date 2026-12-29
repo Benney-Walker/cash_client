@@ -7,10 +7,90 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
   bool _loading = true;
   String? _refreshError;
 
+  /// A manager's branch choice: every branch, their own, and the one shown.
+  /// [_chosen] null means their own branch.
+  List<Branch>? _branches;
+  Branch? _own;
+  Branch? _chosen;
+
   @override
   void initState() {
     super.initState();
     _load();
+    if (widget.canChooseBranch) {
+      _loadBranches();
+    }
+  }
+
+  Future<void> _loadBranches() async {
+    try {
+      final own = await widget.directory.ownBranch();
+      final branches = await widget.directory.branches();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _own = own;
+        _branches = branches;
+      });
+    } catch (_) {
+      // The chip stays on the own branch; opening it tries again.
+    }
+  }
+
+  /// The branch being shown: the chosen one, else the manager's own.
+  Branch? get _shown => _chosen ?? _own;
+
+  String get _branchLabel {
+    final name = _shown?.name ?? '';
+    if (name.isEmpty) {
+      return 'Your branch';
+    }
+    return name.toLowerCase().contains('branch') ? name : '$name branch';
+  }
+
+  Future<void> _chooseBranch() async {
+    if (_branches == null) {
+      await _loadBranches();
+    }
+    final branches = _branches;
+    if (!mounted) {
+      return;
+    }
+    if (branches == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't load the branches. Check your connection."),
+          ),
+        );
+      return;
+    }
+    final picked = await showModalBottomSheet<Branch>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _BranchSheet(
+        branches: branches,
+        own: _own,
+        current: _shown,
+      ),
+    );
+    if (picked == null || picked == _shown || !mounted) {
+      return;
+    }
+    final isOwn = picked == _own;
+    setState(() {
+      _chosen = isOwn ? null : picked;
+      _list = null;
+    });
+    if (isOwn) {
+      // The own branch's list is the one kept on the phone.
+      await _load();
+      return;
+    }
+    await _refresh();
   }
 
   @override
@@ -21,7 +101,8 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
 
   Future<void> _load() async {
     final saved = await widget.directory.saved();
-    if (!mounted) {
+    // A manager may have chosen another branch meanwhile.
+    if (!mounted || _chosen != null) {
       return;
     }
     setState(() => _list = saved);
@@ -33,14 +114,16 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
       _loading = true;
       _refreshError = null;
     });
+    final branchId = _chosen?.id;
     try {
-      final fresh = await widget.directory.refresh();
-      if (!mounted) {
+      final fresh = await widget.directory.refresh(branchId: branchId);
+      // A list for a branch no longer chosen is dropped.
+      if (!mounted || branchId != _chosen?.id) {
         return;
       }
       setState(() => _list = fresh);
     } catch (error) {
-      if (!mounted) {
+      if (!mounted || branchId != _chosen?.id) {
         return;
       }
       setState(() {
@@ -72,7 +155,8 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
         children: [
           ScreenHeader(
             title: 'Choose member',
-            below: TextField(
+            below: _searchAndBranch(
+              TextField(
               key: const Key('picker.search'),
               controller: _search,
               onChanged: (_) => setState(() {}),
@@ -88,6 +172,7 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
                 ),
               ),
             ),
+            ),
           ),
           if (_loading) const LinearProgressIndicator(minHeight: 2),
           if (_refreshError != null && list != null)
@@ -98,6 +183,21 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
     );
   }
 
+  /// The search, with the branch chip under it for a manager.
+  Widget _searchAndBranch(Widget search) {
+    if (!widget.canChooseBranch) {
+      return search;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        search,
+        const SizedBox(height: 10),
+        _BranchChip(label: _branchLabel, onTap: _chooseBranch),
+      ],
+    );
+  }
+
   Widget _buildBody(BuildContext context, SavedMembers? list) {
     if (list == null) {
       if (_loading) {
@@ -105,7 +205,9 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
       }
       return _Message(
         icon: Icons.cloud_off_outlined,
-        title: "Couldn't load your branch's members",
+        title: _chosen == null
+            ? "Couldn't load your branch's members"
+            : "Couldn't load this branch's members",
         body: _refreshError ?? 'Try again.',
         action: OutlinedButton.icon(
           key: const Key('picker.retry'),
@@ -116,9 +218,11 @@ class _MemberPickerScreenState extends State<MemberPickerScreen> {
       );
     }
     if (list.members.isEmpty) {
-      return const _Message(
+      return _Message(
         icon: Icons.groups_outlined,
-        title: 'No members in your branch yet',
+        title: _chosen == null
+            ? 'No members in your branch yet'
+            : 'No members in this branch yet',
         body: 'Members appear here once the office has registered and '
             'activated them.',
       );

@@ -17,6 +17,7 @@ void main() {
     WidgetTester tester, {
     required FakeCollectorBackend backend,
     MemoryMemberCache? cache,
+    bool canChooseBranch = false,
   }) async {
     chosen = null;
     final directory = MemberDirectory(
@@ -30,6 +31,7 @@ void main() {
         home: MemberPickerScreen(
           directory: directory,
           onMemberChosen: (_, member) => chosen = member,
+          canChooseBranch: canChooseBranch,
         ),
       ),
     );
@@ -143,5 +145,79 @@ void main() {
     expect(describeSavedAt(DateTime(2026, 11, 15, 8, 5), now: now), '08:05');
     expect(describeSavedAt(DateTime(2026, 11, 14, 17, 30), now: now),
         '14 Nov, 17:30');
+  });
+
+  group("a manager's branch chip (design A)", () {
+    testWidgets("isn't there for collectors and agents", (tester) async {
+      await pumpPicker(tester, backend: FakeCollectorBackend.working());
+
+      expect(find.byKey(const Key('picker.branch')), findsNothing);
+    });
+
+    testWidgets('starts on their own branch', (tester) async {
+      await pumpPicker(
+        tester,
+        backend: FakeCollectorBackend.working(),
+        canChooseBranch: true,
+      );
+
+      expect(find.text('Tarkwa branch'), findsOneWidget);
+      expect(find.text('Ama Owusu'), findsOneWidget);
+    });
+
+    testWidgets("lists the branches with their own first, and shows the "
+        "chosen branch's members", (tester) async {
+      final backend = FakeCollectorBackend.working();
+      final cache = MemoryMemberCache();
+      await pumpPicker(
+        tester,
+        backend: backend,
+        cache: cache,
+        canChooseBranch: true,
+      );
+
+      await tester.tap(find.byKey(const Key('picker.branch')));
+      await tester.pumpAndSettle();
+
+      final own = tester.getTopLeft(find.byKey(const Key('picker.branch.b-tarkwa')));
+      final other =
+          tester.getTopLeft(find.byKey(const Key('picker.branch.b-takoradi')));
+      expect(own.dy, lessThan(other.dy));
+      expect(find.text('your branch'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('picker.branch.b-takoradi')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Takoradi branch'), findsOneWidget);
+      expect(find.text('Yaw Boateng'), findsOneWidget);
+      expect(find.text('Ama Owusu'), findsNothing);
+      expect(backend.requests.last.url.queryParameters['branchId'],
+          'b-takoradi');
+      // The phone keeps only the own branch's list.
+      expect(cache.saved?.members.map((m) => m.name),
+          ['Ama Owusu', 'Yaw Boateng']);
+    });
+
+    testWidgets('going back to their own branch shows its list again',
+        (tester) async {
+      await pumpPicker(
+        tester,
+        backend: FakeCollectorBackend.working(),
+        cache: MemoryMemberCache(),
+        canChooseBranch: true,
+      );
+      await tester.tap(find.byKey(const Key('picker.branch')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('picker.branch.b-takoradi')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('picker.branch')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('picker.branch.b-tarkwa')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tarkwa branch'), findsOneWidget);
+      expect(find.text('Ama Owusu'), findsOneWidget);
+    });
   });
 }

@@ -29,7 +29,7 @@ void main() {
       expect(sessions.session?.staffId, 'STF001');
     });
 
-    test('discards a stored session without the collector role', () async {
+    test('discards a stored session without a mobile role', () async {
       final store = MemorySessionStore(const AuthSession(
         staffId: 'ADM1',
         staffName: 'ADMIN',
@@ -76,19 +76,34 @@ void main() {
       expect(sessions.session, isNotNull);
     });
 
-    test("a non-collector is refused and their tokens aren't saved",
-        () async {
+    test('managers and agents sign in too (banking PR #44)', () async {
+      for (final role in ['MANAGER', 'AGENT']) {
+        final store = MemorySessionStore();
+        final sessions = SessionManager(
+          deviceIds: const FakeDeviceId(),
+          api: fakeAuthApi(200, loginBody(roles: [role])),
+          store: store,
+        );
+
+        await sessions.signIn(staffId: 'STF002', password: 'x');
+
+        expect(store.saves, 1);
+        expect(sessions.session?.roles, [role]);
+      }
+    });
+
+    test("an account with no mobile role is refused and its tokens aren't "
+        'saved', () async {
       final store = MemorySessionStore();
       final sessions = SessionManager(
-      deviceIds: const FakeDeviceId(),
-      
-        api: fakeAuthApi(200, loginBody(roles: ['AGENT'])),
+        deviceIds: const FakeDeviceId(),
+        api: fakeAuthApi(200, loginBody(roles: ['ADMINISTRATOR'])),
         store: store,
       );
 
       await expectLater(
         sessions.signIn(staffId: 'STF002', password: 'x'),
-        throwsA(isA<NotCollectorException>()),
+        throwsA(isA<NoMobileRoleException>()),
       );
       expect(store.saves, 0);
       expect(sessions.session, isNull);
@@ -280,8 +295,8 @@ void main() {
     for (final failure in ApiFailure.values) {
       expect(signInErrorMessage(ApiException(failure)), isNotEmpty);
     }
-    expect(signInErrorMessage(const NotCollectorException()),
-        contains('collectors'));
+    expect(signInErrorMessage(const NoMobileRoleException()),
+        contains("can't use the mobile app"));
     expect(signInErrorMessage(StateError('x')), isNotEmpty);
   });
 
@@ -294,7 +309,7 @@ void main() {
     );
     expect(signInErrorMessage(approved), contains('sign in again tomorrow'));
     expect(signInErrorMessage(const ApiException(ApiFailure.forbidden)),
-        contains('collectors'));
+        contains("can't use the mobile app"));
   });
 
   group('device ID', () {

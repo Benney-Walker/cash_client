@@ -52,7 +52,7 @@ class SessionManager extends ChangeNotifier {
       stored = null;
     }
     // SignIn never saves a non-collector, but don't trust the device.
-    if (stored != null && !stored.isCollector) {
+    if (stored != null && !stored.canUseMobileApp) {
       await _store.clear();
       stored = null;
     }
@@ -61,12 +61,11 @@ class SessionManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Signs a collector in and keeps the session.
+  /// Signs a collector, agent or manager in and keeps the session.
   ///
-  /// Throws [ApiException] when the login call fails; the collector sign-in
-  /// endpoint already refuses other roles with a 403. The role is checked
-  /// here too, as a second line: anything without the COLLECTOR role throws
-  /// [NotCollectorException] and its tokens are never saved.
+  /// Throws [ApiException] when the login call fails. The role is checked
+  /// here too, as a second line: an account with none of the mobile roles
+  /// throws [NoMobileRoleException] and its tokens are never saved.
   Future<void> signIn({
     required String staffId,
     required String password,
@@ -78,8 +77,8 @@ class SessionManager extends ChangeNotifier {
       password: password,
       deviceId: deviceId,
     );
-    if (!session.isCollector) {
-      throw const NotCollectorException();
+    if (!session.canUseMobileApp) {
+      throw const NoMobileRoleException();
     }
     await _store.save(session);
     _session = session;

@@ -17,6 +17,7 @@ void main() {
   Future<void> pumpSettings(
     WidgetTester tester, {
     ThemeMode? saved,
+    String roleName = 'Collector',
   }) async {
     store = MemoryThemeModeStore(saved);
     theme = ThemeController(store);
@@ -31,6 +32,7 @@ void main() {
           staffName: 'KOFI MENSAH',
           appInfo: testAppInfo,
           onSignOut: () => signOuts++,
+          roleName: roleName,
         ),
       ),
     );
@@ -215,5 +217,11 @@ void main() {
     final row = find.byKey(const Key('settings.creditUnion'));
     await tester.ensureVisible(row);
     expect(tester.widget<Text>(row).data, 'Tarkwa Credit Union');
+  });
+
+  testWidgets('shows the role with the staff ID', (tester) async {
+    await pumpSettings(tester, roleName: 'Manager');
+
+    expect(find.text('Manager · Staff ID STF001'), findsOneWidget);
   });
 }
