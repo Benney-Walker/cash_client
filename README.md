@@ -171,6 +171,8 @@ History (above) lists the payments the server has, by day.
 
 ## Submitting the day
 
+- **One submission per day** (banking PR #46, 30 Dec 2026): each submission covers one day (`collectionDate`), and a missed day can be submitted later. Only a waiting submission of **today** closes the day; a missed earlier day waiting doesn't stop recording. The app looks for today's among the latest 5 submissions, and History shows a submission on the day it covers. From a backend without `collectionDate`, everything works as before.
+
 Design D1, "Submit screen" (16 Nov 2026), in `lib/submission/`, against backend PR #14 (decision D35, 15 Nov 2026).
 
 - **Before submitting** (`submit_day_screen.dart`): the screen first sends whatever is ready in the outbox, then loads today's totals (`GET /api/v1/collectors/me/payments`: count, savings, shares, total) and the latest submission. It is design B, "total in the header" (14 Dec 2026): the total and count in the header band, savings and shares as rows below, and a check on the phone's payments as a coloured note: nothing on this phone ✓; "2 payments on this phone (GH₵ 70.00) · sent when you submit"; or refused payments, "call your admin", which opens the Outbox. (The 10-minute window check went with the backend's window, 23 Nov 2026.)
