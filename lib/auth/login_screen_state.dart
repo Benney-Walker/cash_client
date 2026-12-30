@@ -268,15 +268,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     )
                   : const Text('Sign in'),
             ),
-            const SizedBox(height: 14),
-            Text(
-              'Version ${widget.appInfo.versionLabel} · Powered by Bynex Labs',
-              key: const Key('login.version'),
-              textAlign: TextAlign.center,
-              style: textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
           ],
         ),
       ),
