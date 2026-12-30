@@ -28,6 +28,12 @@ class FakeLocationPlatform implements LocationPlatform {
   LocationFix? lastKnown;
   int? battery;
 
+  /// Readings [currentFix] gives in turn before falling back to [fix].
+  final queuedFixes = <LocationFix>[];
+
+  /// How many fresh readings were asked for.
+  int currentFixCalls = 0;
+
   int requests = 0;
   int appSettingsOpened = 0;
   int locationSettingsOpened = 0;
@@ -65,6 +71,10 @@ class FakeLocationPlatform implements LocationPlatform {
 
   @override
   Future<LocationFix> currentFix(Duration timeLimit) async {
+    currentFixCalls++;
+    if (queuedFixes.isNotEmpty) {
+      return queuedFixes.removeAt(0);
+    }
     final slow = slowFix;
     if (slow != null) {
       return slow.future;

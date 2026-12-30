@@ -212,6 +212,75 @@ void main() {
       expect(sent, 1);
     });
 
+    group('accuracy (Ben, 30 Dec 2026)', () {
+      const cellTower =
+          LocationFix(latitude: 5.3, longitude: -1.98, accuracyMeters: 500);
+      const gps =
+          LocationFix(latitude: 5.3001, longitude: -1.9801, accuracyMeters: 8);
+
+      test("a reading within 30 m is kept without asking for another",
+          () async {
+        final location = tracker();
+        await location.checkAccess();
+        location.track(true);
+
+        platform.activeTracking!.add(FakeLocationPlatform.accraFix);
+        await pumpEventQueue();
+
+        expect(platform.currentFixCalls, 0);
+        expect(store.points.single.accuracyMeters, 12);
+      });
+
+      test('a cell-tower reading is replaced by a fresh GPS one', () async {
+        platform.queuedFixes.add(gps);
+        final location = tracker();
+        await location.checkAccess();
+        location.track(true);
+
+        platform.activeTracking!.add(cellTower);
+        await pumpEventQueue();
+
+        expect(platform.currentFixCalls, 1);
+        expect(store.points.single.accuracyMeters, 8);
+        expect(store.points.single.latitude, 5.3001);
+      });
+
+      test('keeps trying, up to 3 fresh readings, and keeps the best',
+          () async {
+        platform.queuedFixes.addAll([
+          const LocationFix(latitude: 5.1, longitude: -1.9, accuracyMeters: 200),
+          const LocationFix(latitude: 5.2, longitude: -1.9, accuracyMeters: 300),
+          const LocationFix(latitude: 5.4, longitude: -1.9, accuracyMeters: 90),
+        ]);
+        final location = tracker();
+        await location.checkAccess();
+        location.track(true);
+
+        platform.activeTracking!.add(cellTower);
+        await pumpEventQueue();
+
+        expect(platform.currentFixCalls, LocationTracker.maxImproveTries);
+        expect(store.points.single.accuracyMeters, 90);
+        expect(store.points.single.latitude, 5.4);
+      });
+
+      test('with no fresh reading (indoors) the poor one is still sent',
+          () async {
+        platform.fix = null;
+        final location = tracker();
+        await location.checkAccess();
+        var sent = 0;
+        location.onPoint = () => sent++;
+        location.track(true);
+
+        platform.activeTracking!.add(cellTower);
+        await pumpEventQueue();
+
+        expect(store.points.single.accuracyMeters, 500);
+        expect(sent, 1);
+      });
+    });
+
     test('a reading that comes early is skipped', () async {
       final location = tracker();
       await location.checkAccess();

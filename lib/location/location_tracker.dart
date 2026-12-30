@@ -47,6 +47,21 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   /// How long a payment waits for a fresh reading.
   static const fixTimeLimit = Duration(seconds: 20);
 
+  /// A regular point this accurate is kept as it comes. Android often hands
+  /// the 5-minute reading over from the cell tower (500 m and worse: 39 of
+  /// the first 59 points were over 100 m, 28–29 Dec 2026), so a worse one
+  /// asks for a fresh GPS reading first, as payments do (Ben, 30 Dec 2026).
+  static const goodEnoughMeters = 30.0;
+
+  /// How long a regular point waits for a reading within
+  /// [goodEnoughMeters] before the best one it got is kept anyway (Ben:
+  /// a poor point is still sent, so the trail has no gap).
+  static const improveFor = Duration(seconds: 30);
+
+  /// At most this many fresh readings per point: a phone indoors answers
+  /// each one quickly with the same poor fix.
+  static const maxImproveTries = 3;
+
   /// A point this recent covers a payment without waiting for a fresh
   /// reading (owner decision 2026-11-24: 10 minutes; Ben cut it to 5 on
   /// 28 Dec 2026). Well inside the backend's 15 minutes.
@@ -371,12 +386,41 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     _lastTracked = now;
+    final best = await _improved(fix);
     try {
-      await _save(staffId, fix, LocationTrigger.every5Min, null);
+      await _save(staffId, best, LocationTrigger.every5Min, null);
     } catch (_) {
       return;
     }
     onPoint?.call();
+  }
+
+  /// [start], or a more accurate fresh reading taken within [improveFor]
+  /// when [start] is worse than [goodEnoughMeters].
+  Future<LocationFix> _improved(LocationFix start) async {
+    var best = start;
+    final deadline = _now().add(improveFor);
+    for (var tries = 0;
+        tries < maxImproveTries && best.accuracyMeters > goodEnoughMeters;
+        tries++) {
+      final left = deadline.difference(_now());
+      if (left <= Duration.zero) {
+        break;
+      }
+      final LocationFix fresh;
+      try {
+        fresh = await _platform
+            .currentFix(left)
+            .timeout(left + const Duration(seconds: 5));
+      } catch (_) {
+        // No reading in time (indoors): the best so far is kept.
+        break;
+      }
+      if (fresh.accuracyMeters < best.accuracyMeters) {
+        best = fresh;
+      }
+    }
+    return best;
   }
 
   Future<void> _save(
