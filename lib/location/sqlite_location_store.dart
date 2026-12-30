@@ -19,6 +19,26 @@ class SqliteLocationStore implements LocationStore {
       'payment_key': point.paymentKey,
       'recorded_at': _text(point.recordedAt),
     });
+    if (point.trigger == LocationTrigger.every5Min) {
+      await _keepLatestTracked(db, staffId);
+    }
+  }
+
+  Future<void> _keepLatestTracked(Database db, String staffId) async {
+    await db.rawDelete(
+      'DELETE FROM location_points '
+      'WHERE staff_id = ? AND point_trigger = ? AND id NOT IN ('
+      'SELECT id FROM location_points '
+      'WHERE staff_id = ? AND point_trigger = ? '
+      'ORDER BY recorded_at DESC, id DESC LIMIT ?)',
+      [
+        staffId,
+        LocationTrigger.every5Min.wireName,
+        staffId,
+        LocationTrigger.every5Min.wireName,
+        LocationStore.keptTrackedPoints,
+      ],
+    );
   }
 
   @override
@@ -26,8 +46,8 @@ class SqliteLocationStore implements LocationStore {
     final db = await _db.database;
     final rows = await db.query(
       'location_points',
-      where: 'staff_id = ? AND sent_at IS NULL',
-      whereArgs: [staffId],
+      where: 'staff_id = ? AND sent_at IS NULL AND point_trigger = ?',
+      whereArgs: [staffId, LocationTrigger.payment.wireName],
       orderBy: 'recorded_at, id',
       limit: limit,
     );

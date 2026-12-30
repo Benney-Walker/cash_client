@@ -99,19 +99,19 @@ void main() {
       expect(copy.recordedAt, tracked.recordedAt);
     });
 
-    test("no reading: the phone's recent last known position is the "
-        "payment's point, at the time it was taken", () async {
+    test('no reading: the most recent point on the phone is preferred to '
+        "the phone's last known position (Ben, 30 Dec 2026)", () async {
       final location = tracker();
       await location.checkAccess();
       await location.paymentPoint('pay-1');
+      final recent = store.points.single;
       platform.fix = null;
       now = now.add(const Duration(minutes: 4));
-      final takenAt = now.subtract(const Duration(minutes: 1));
       platform.lastKnown = LocationFix(
         latitude: 5.31,
         longitude: -1.98,
         accuracyMeters: 30,
-        takenAt: takenAt,
+        takenAt: now.subtract(const Duration(minutes: 1)),
       );
 
       await location.paymentPoint('pay-2');
@@ -119,8 +119,8 @@ void main() {
 
       final point = store.points.last;
       expect(point.paymentKey, 'pay-2');
-      expect(point.latitude, 5.31);
-      expect(point.recordedAt, takenAt);
+      expect(point.latitude, recent.latitude);
+      expect(point.recordedAt, recent.recordedAt);
     });
 
     test('no reading and no recent point, but a recent last known position: '

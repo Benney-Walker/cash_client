@@ -258,36 +258,44 @@ class LocationTracker extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// The payment is already saved and covered by a recent point. Its own
-  /// point, which puts it on the office's map, comes from a fresh reading;
-  /// without one (indoors, say), from the phone's last known position; and
-  /// failing that, a copy of the latest tracked point (Ben, 29 Dec 2026:
-  /// payments had no pins). An unsaved one is only logged.
+  /// point, the only kind the backend gets (Ben, 30 Dec 2026), comes from a
+  /// fresh reading; without one (indoors, say), from the most recent point
+  /// on the phone, as the collector's last 5-minute point usually is; and
+  /// failing that, the phone's last known position. An unsaved one is only
+  /// logged.
   Future<void> _savePaymentPointLater(
     String staffId,
     String paymentKey,
     DateTime paidAt,
   ) async {
     try {
-      final fix = await _freshFix() ?? await _recentLastKnown(paidAt);
-      if (fix != null) {
-        await _save(staffId, fix, LocationTrigger.payment, paymentKey);
+      final fresh = await _freshFix();
+      if (fresh != null) {
+        await _save(staffId, fresh, LocationTrigger.payment, paymentKey);
         return;
       }
       final tracked = await _store.latest(staffId);
-      if (tracked != null && _isRecent(tracked.recordedAt, paidAt)) {
-        await _store.add(
-          staffId,
-          LocationPoint(
-            latitude: tracked.latitude,
-            longitude: tracked.longitude,
-            accuracyMeters: tracked.accuracyMeters,
-            batteryPercent: tracked.batteryPercent,
-            trigger: LocationTrigger.payment,
-            paymentKey: paymentKey,
-            recordedAt: tracked.recordedAt,
-          ),
-        );
+      if (tracked == null || !_isRecent(tracked.recordedAt, paidAt)) {
+        final known = await _recentLastKnown(paidAt);
+        if (known != null) {
+          await _save(staffId, known, LocationTrigger.payment, paymentKey);
+        }
+        return;
       }
+      await _store.add(
+        staffId,
+        LocationPoint(
+          latitude: tracked.latitude,
+          longitude: tracked.longitude,
+          accuracyMeters: tracked.accuracyMeters,
+          batteryPercent: tracked.batteryPercent,
+          trigger: LocationTrigger.payment,
+          paymentKey: paymentKey,
+          // When it was taken, which the backend checks against the
+          // payment's time.
+          recordedAt: tracked.recordedAt,
+        ),
+      );
     } catch (error) {
       debugPrint('Payment location point not saved: $error');
     }

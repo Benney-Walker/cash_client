@@ -13,14 +13,20 @@ void main() {
 
   setUp(() => store = MemoryLocationStore());
 
-  LocationPoint point(int minutesAgo, {String? key, double lat = 5.6}) =>
+  /// A payment point, or with [tracked] a 5-minute one.
+  LocationPoint point(
+    int minutesAgo, {
+    String? key,
+    double lat = 5.6,
+    bool tracked = false,
+  }) =>
       LocationPoint(
         latitude: lat,
         longitude: -0.18,
         accuracyMeters: 10,
         batteryPercent: 70,
-        trigger: key == null ? LocationTrigger.every5Min : LocationTrigger.payment,
-        paymentKey: key,
+        trigger: tracked ? LocationTrigger.every5Min : LocationTrigger.payment,
+        paymentKey: tracked ? null : key ?? 'pay-$minutesAgo-$lat',
         recordedAt: now.subtract(Duration(minutes: minutesAgo)),
       );
 
@@ -32,8 +38,36 @@ void main() {
           p as Map<String, dynamic>,
       ];
 
-  test('sends the unsent points, oldest first, and marks them sent', () async {
-    await store.add('STF001', point(5));
+  test("5-minute points stay on the phone; they're never sent (Ben, 30 Dec "
+      '2026)', () async {
+    await store.add('STF001', point(5, tracked: true));
+    final backend = FakeCollectorBackend.working();
+
+    expect(await syncWith(backend).flush('STF001'), isTrue);
+
+    expect(backend.locationRequests, isEmpty);
+    expect(await store.unsent('STF001'), isEmpty);
+    expect(await store.latest('STF001'), isNotNull);
+  });
+
+  test('only the latest 3 five-minute points are kept', () async {
+    for (var i = 0; i < 5; i++) {
+      await store.add(
+          'STF001', point(30 - 5 * i, lat: i.toDouble(), tracked: true));
+    }
+    await store.add('STF001', point(40, key: 'pay-1'));
+
+    final tracked = [
+      for (final p in store.points)
+        if (p.trigger == LocationTrigger.every5Min) p.latitude,
+    ];
+    expect(tracked, unorderedEquals([2.0, 3.0, 4.0]));
+    expect(store.points.where((p) => p.paymentKey == 'pay-1'), hasLength(1));
+  });
+
+  test('sends the unsent payment points, oldest first, and marks them sent',
+      () async {
+    await store.add('STF001', point(5, key: 'pay-2'));
     await store.add('STF001', point(10, key: 'pay-1'));
     final backend = FakeCollectorBackend.working();
 
@@ -50,8 +84,7 @@ void main() {
       'paymentIdempotencyKey': 'pay-1',
       'recordedAt': '2026-11-24T10:20:00',
     });
-    expect(sent.last['trigger'], 'EVERY_5_MIN');
-    expect(sent.last.containsKey('paymentIdempotencyKey'), isFalse);
+    expect(sent.last['paymentIdempotencyKey'], 'pay-2');
     expect(await store.unsent('STF001'), isEmpty);
     // Kept a while, so the app knows when it last had a location.
     expect(await store.latestRecordedAt('STF001'), now.subtract(const Duration(minutes: 5)));
