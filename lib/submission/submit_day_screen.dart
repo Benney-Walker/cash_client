@@ -46,6 +46,7 @@ class SubmitDayScreen extends StatefulWidget {
     required this.syncOutbox,
     required this.sendAllNow,
     this.pollEvery = const Duration(seconds: 30),
+    this.now = DateTime.now,
   });
 
   final CollectorApi api;
@@ -60,6 +61,9 @@ class SubmitDayScreen extends StatefulWidget {
   /// submitting.
   final Future<SyncReport> Function() sendAllNow;
   final Duration pollEvery;
+
+  /// The clock that says which day "today" is.
+  final DateTime Function() now;
 
   @override
   State<SubmitDayScreen> createState() => _SubmitDayScreenState();

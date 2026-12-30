@@ -255,15 +255,20 @@ class CollectorApi {
     ];
   }
 
-  /// `GET /api/v1/collectors/me/submissions?page=0&size=1`: the collector's
-  /// latest submission, or null if they've never submitted.
-  Future<DaySubmission?> fetchLatestSubmission() async {
+  /// How many of the latest submissions are looked through for [today]'s:
+  /// a missed day submitted after today's comes first.
+  static const _latestToSearch = 5;
+
+  /// `GET /api/v1/collectors/me/submissions?page=0&size=5`: the collector's
+  /// submission for [today], or null if there's none. From a backend
+  /// without `collectionDate`, the latest submission, as before.
+  Future<DaySubmission?> fetchSubmissionFor(DateTime today) async {
     final response = await _send(
       () => _client.get(
         apiUri(
           _baseUrl,
           '/api/v1/collectors/me/submissions',
-          const {'page': '0', 'size': '1'},
+          const {'page': '0', 'size': '$_latestToSearch'},
         ),
         headers: const {'Accept': 'application/json'},
       ),
@@ -273,10 +278,13 @@ class CollectorApi {
     if (content is! List) {
       throw _unexpected();
     }
-    if (content.isEmpty) {
-      return null;
+    for (final entry in content) {
+      final submission = DaySubmission.fromJson(entry) ?? (throw _unexpected());
+      if (submission.isFor(today)) {
+        return submission;
+      }
     }
-    return DaySubmission.fromJson(content.first) ?? (throw _unexpected());
+    return null;
   }
 
   /// Runs a request and turns transport problems and answers outside 2xx

@@ -327,6 +327,7 @@ AppServices testServices({
     dayClosure: DayClosure(
       store: dayStore ?? MemorySubmittedDayStore(),
       staffId: who,
+      now: now,
     ),
     location: LocationTracker(
       platform: locationPlatform ?? FakeLocationPlatform(),

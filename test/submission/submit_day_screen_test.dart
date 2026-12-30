@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cash_client/collector/collector_models.dart';
 import 'package:cash_client/outbox/outbox.dart';
 import 'package:cash_client/submission/day_closure.dart';
 import 'package:cash_client/submission/submit_day_screen.dart';
@@ -250,14 +251,100 @@ void main() {
           submissionsPage([submissionJson(status: 'APPROVED')]), 200),
     );
 
-    final latest = await backend.api.fetchLatestSubmission();
+    final latest =
+        await backend.api.fetchSubmissionFor(DateTime.utc(2026, 11, 15));
 
     expect(latest?.isWaiting, isFalse);
     expect(backend.requests.single.url.queryParameters,
-        {'page': '0', 'size': '1'});
+        {'page': '0', 'size': '5'});
     expect(
       jsonDecode(submissionsPage())['content'],
       isEmpty,
     );
+  });
+
+  group('one submission per day (banking PR #46)', () {
+    test("today's is found behind a missed day submitted after it",
+        () async {
+      final backend = FakeCollectorBackend(
+        (_) => http.Response(
+          submissionsPage([
+            {...submissionJson(), 'collectionDate': '2026-12-29'},
+            {
+              ...submissionJson(),
+              'submissionId': 'today',
+              'collectionDate': '2026-12-30',
+            },
+          ]),
+          200,
+        ),
+      );
+
+      final today =
+          await backend.api.fetchSubmissionFor(DateTime.utc(2026, 12, 30, 9));
+
+      expect(today?.id, 'today');
+      expect(today?.collectionDate, DateTime.utc(2026, 12, 30));
+    });
+
+    test('only a missed day: nothing for today', () async {
+      final backend = FakeCollectorBackend(
+        (_) => http.Response(
+          submissionsPage([
+            {...submissionJson(), 'collectionDate': '2026-12-29'},
+          ]),
+          200,
+        ),
+      );
+
+      expect(
+        await backend.api.fetchSubmissionFor(DateTime.utc(2026, 12, 30, 9)),
+        isNull,
+      );
+    });
+
+    test("a missed day waiting doesn't close today", () {
+      final closure = DayClosure(
+        store: MemorySubmittedDayStore(),
+        staffId: () => 'STF001',
+        now: () => DateTime.utc(2026, 12, 30, 9),
+      );
+
+      closure.update(DaySubmission.fromJson(
+          {...submissionJson(), 'collectionDate': '2026-12-29'}));
+      expect(closure.isClosed, isFalse);
+
+      closure.update(DaySubmission.fromJson(
+          {...submissionJson(), 'collectionDate': '2026-12-30'}));
+      expect(closure.isClosed, isTrue);
+    });
+
+    test("yesterday's note doesn't close the next day", () {
+      var now = DateTime.utc(2026, 12, 30, 18);
+      final closure = DayClosure(
+        store: MemorySubmittedDayStore(),
+        staffId: () => 'STF001',
+        now: () => now,
+      );
+      closure.update(DaySubmission.fromJson(
+          {...submissionJson(), 'collectionDate': '2026-12-30'}));
+      expect(closure.isClosed, isTrue);
+
+      now = DateTime.utc(2026, 12, 31, 7);
+
+      expect(closure.isClosed, isFalse);
+    });
+
+    test('a backend without collectionDate works as before', () {
+      final closure = DayClosure(
+        store: MemorySubmittedDayStore(),
+        staffId: () => 'STF001',
+        now: () => DateTime.utc(2026, 12, 30, 9),
+      );
+
+      closure.update(DaySubmission.fromJson(submissionJson()));
+
+      expect(closure.isClosed, isTrue);
+    });
   });
 }

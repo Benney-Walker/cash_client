@@ -224,6 +224,25 @@ void main() {
     expect(find.textContaining('Counted GH₵ 1,105.00'), findsOneWidget);
   });
 
+  testWidgets('a missed day submitted later shows on the day it covers '
+      '(banking PR #46)', (tester) async {
+    submissions = [
+      {
+        ...submissionJson(expectedAmount: 200),
+        'submittedAt': '2026-11-24T09:00:00',
+        'collectionDate': '2026-11-23',
+      },
+    ];
+    await pumpHistory(tester);
+    expect(find.byKey(const Key('history.submission')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('history.previousDay')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('history.submission')), findsOneWidget);
+    expect(find.textContaining('GH₵ 200.00 to hand in'), findsOneWidget);
+  });
+
   testWidgets('a submission waiting today shows the cash to hand in',
       (tester) async {
     submissions = [

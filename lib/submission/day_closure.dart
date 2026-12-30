@@ -11,9 +11,10 @@ part 'submitted_day.dart';
 part 'submitted_day_store.dart';
 part 'sqlite_submitted_day_store.dart';
 
-/// Whether the signed-in collector has submitted their day and is waiting
-/// for approval (decision D35: submitting closes the day, so no more
-/// payments until it's approved).
+/// Whether the signed-in collector has submitted today and is waiting for
+/// approval (decision D35: submitting closes the day, so no more payments
+/// until it's approved). Since banking PR #46 (30 Dec 2026) each day is
+/// submitted on its own: a missed earlier day waiting doesn't close today.
 ///
 /// The backend refuses payments after a submission, but the app keeps its
 /// own note too, so that a payment taken offline after submitting isn't
@@ -23,17 +24,21 @@ class DayClosure extends ChangeNotifier {
   DayClosure({
     required this._store,
     required this._staffId,
-  });
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   final SubmittedDayStore _store;
   final String? Function() _staffId;
+  final DateTime Function() _now;
 
   SubmittedDay? _day;
 
-  /// True while the signed-in collector's submission waits for approval.
+  /// True while the signed-in collector's submission of today waits for
+  /// approval. A note from an earlier day (the phone was offline since)
+  /// doesn't close today.
   bool get isClosed {
     final day = _day;
-    return day != null && day.staffId == _staffId();
+    return day != null && day.staffId == _staffId() && day.isFor(_now());
   }
 
   /// Reads the note kept on the phone.
@@ -46,24 +51,29 @@ class DayClosure extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Asks the backend for the collector's latest submission and updates
+  /// Asks the backend for the collector's submission of today and updates
   /// the note. Leaves it alone when the backend can't be reached.
   Future<void> refresh(CollectorApi api) async {
     try {
-      update(await api.fetchLatestSubmission());
+      update(await api.fetchSubmissionFor(_now()));
     } catch (_) {
       // Offline: keep what the phone knows.
     }
   }
 
-  /// Records what the backend said about the latest submission.
+  /// Records what the backend said about today's submission. One for
+  /// another day leaves today open.
   void update(DaySubmission? latest) {
     final staffId = _staffId();
     if (staffId == null) {
       return;
     }
-    if (latest != null && latest.isWaiting) {
-      _set(SubmittedDay(staffId: staffId, submissionId: latest.id));
+    if (latest != null && latest.isWaiting && latest.isFor(_now())) {
+      _set(SubmittedDay(
+        staffId: staffId,
+        submissionId: latest.id,
+        collectionDate: latest.collectionDate,
+      ));
     } else {
       _set(null);
     }

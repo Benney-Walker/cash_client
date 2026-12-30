@@ -36,7 +36,7 @@ class _SubmitDayScreenState extends State<SubmitDayScreen> {
     }
     try {
       final results = await Future.wait<Object?>([
-        widget.api.fetchLatestSubmission(),
+        widget.api.fetchSubmissionFor(widget.now()),
         widget.api.fetchDaySummary(),
       ]);
       if (!mounted) {
@@ -74,7 +74,7 @@ class _SubmitDayScreenState extends State<SubmitDayScreen> {
     }
     _poll = Timer.periodic(widget.pollEvery, (_) async {
       try {
-        final latest = await widget.api.fetchLatestSubmission();
+        final latest = await widget.api.fetchSubmissionFor(widget.now());
         if (!mounted) {
           return;
         }

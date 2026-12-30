@@ -186,9 +186,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
         HistoryFilter.shares => summary.sharesTotal,
       };
 
-  /// The latest submission made on [day] (Accra time, UTC).
+  /// The submission of [day] (Accra time, UTC): the one covering it
+  /// (`collectionDate`, banking PR #46: a missed day can be submitted
+  /// later); from an older backend, the latest one made on it.
   DaySubmission? _submissionOn(DateTime day) {
     for (final s in _submissions ?? const <DaySubmission>[]) {
+      if (s.collectionDate != null) {
+        if (s.isFor(day)) {
+          return s;
+        }
+        continue;
+      }
       final at = s.submittedAt?.toUtc();
       if (at != null &&
           at.year == day.year &&

@@ -26,7 +26,11 @@ class SqliteSubmittedDayStore implements SubmittedDayStore {
       if (staffId is! String || submissionId is! String) {
         return null;
       }
-      return SubmittedDay(staffId: staffId, submissionId: submissionId);
+      return SubmittedDay(
+        staffId: staffId,
+        submissionId: submissionId,
+        collectionDate: DaySubmission.parseDate(json['collectionDate']),
+      );
     } on FormatException {
       return null;
     }
@@ -39,13 +43,21 @@ class SqliteSubmittedDayStore implements SubmittedDayStore {
       'sync_meta',
       {
         'key': _key,
-        'value': jsonEncode(
-          {'staffId': day.staffId, 'submissionId': day.submissionId},
-        ),
+        'value': jsonEncode({
+          'staffId': day.staffId,
+          'submissionId': day.submissionId,
+          'collectionDate': _dateText(day.collectionDate),
+        }),
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
+
+  static String? _dateText(DateTime? date) => date == null
+      ? null
+      : '${date.year.toString().padLeft(4, '0')}-'
+          '${date.month.toString().padLeft(2, '0')}-'
+          '${date.day.toString().padLeft(2, '0')}';
 
   @override
   Future<void> clear() async {

@@ -11,6 +11,7 @@ class DaySubmission {
     required this.failedCount,
     required this.failedAmount,
     this.submittedAt,
+    this.collectionDate,
     this.countedAmount,
     this.approvedAt,
   });
@@ -20,6 +21,12 @@ class DaySubmission {
 
   /// When the collector submitted, in UTC.
   final DateTime? submittedAt;
+
+  /// The day it covers, as a UTC midnight (Accra is UTC). One submission
+  /// per day since banking PR #46 (30 Dec 2026); a missed day can be
+  /// submitted later, so it can differ from [submittedAt]'s day. Null from
+  /// a backend before that change.
+  final DateTime? collectionDate;
 
   /// Completed payments, whose total is the cash to hand in.
   final int paymentCount;
@@ -36,6 +43,28 @@ class DaySubmission {
   final DateTime? approvedAt;
 
   bool get isWaiting => status == SubmissionStatus.submitted;
+
+  /// Whether it covers [day] (Accra time). Without [collectionDate] (an
+  /// older backend, one submission at a time) it's taken as the day's.
+  bool isFor(DateTime day) {
+    final date = collectionDate;
+    if (date == null) {
+      return true;
+    }
+    final utc = day.toUtc();
+    return date.year == utc.year &&
+        date.month == utc.month &&
+        date.day == utc.day;
+  }
+
+  /// `YYYY-MM-DD` as a UTC midnight; null if it isn't one.
+  static DateTime? parseDate(Object? value) {
+    if (value is! String) {
+      return null;
+    }
+    final date = DateTime.tryParse(value);
+    return date == null ? null : DateTime.utc(date.year, date.month, date.day);
+  }
 
   static DaySubmission? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) {
@@ -56,6 +85,7 @@ class DaySubmission {
       id: id,
       status: SubmissionStatus.fromWire(json['status']),
       submittedAt: parseServerTime(json['submittedAt']),
+      collectionDate: parseDate(json['collectionDate']),
       paymentCount: paymentCount,
       expectedAmount: expected,
       failedCount: failedCount,
