@@ -267,13 +267,15 @@ void main() {
     expect(find.byKey(const Key('login.notice')), findsNothing);
   });
 
-  testWidgets('shows the app version and the trust line', (tester) async {
+  testWidgets('shows the app version, without a trust line',
+      (tester) async {
     await pumpLogin(tester, fakeAuthApi(200, loginBody()));
 
     expect(find.text('Version 1.0.0 · Powered by Bynex Labs'),
         findsOneWidget);
-    expect(find.text('Collectors only'), findsOneWidget);
-    expect(find.text('Protected'), findsOneWidget);
+    // Removed 30 Dec 2026 (Ben): managers and agents sign in too.
+    expect(find.text('Collectors only'), findsNothing);
+    expect(find.text('Protected'), findsNothing);
   });
 
   testWidgets('the sign-in button is the primary button',
