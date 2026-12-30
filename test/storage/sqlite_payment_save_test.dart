@@ -95,6 +95,39 @@ void main() {
     await database.close();
   });
 
+  test('5-minute points stay on the phone, the latest 3 only (Ben, 30 Dec '
+      '2026)', () async {
+    final database = AppDatabase(fileName: await freshFileName());
+    final store = SqliteLocationStore(database);
+    await store.add(staffId, paymentPoint('key-1'));
+    for (var i = 0; i < 5; i++) {
+      await store.add(
+        staffId,
+        LocationPoint(
+          latitude: 5.0 + i,
+          longitude: -1.9,
+          accuracyMeters: 8,
+          trigger: LocationTrigger.every5Min,
+          recordedAt: now.add(Duration(minutes: 5 * i)),
+        ),
+      );
+    }
+
+    final unsent = await store.unsent(staffId);
+    expect(unsent.single.paymentKey, 'key-1');
+    expect((await store.latest(staffId))?.latitude, 9.0);
+    final db = await database.database;
+    final tracked = await db.query(
+      'location_points',
+      columns: ['latitude'],
+      where: 'point_trigger = ?',
+      whereArgs: ['EVERY_5_MIN'],
+      orderBy: 'latitude',
+    );
+    expect([for (final row in tracked) row['latitude']], [7.0, 8.0, 9.0]);
+    await database.close();
+  });
+
   test('the same key twice keeps one payment', () async {
     final database = AppDatabase(fileName: await freshFileName());
 

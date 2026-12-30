@@ -29,13 +29,30 @@ class MemoryLocationStore implements LocationStore {
       ),
       sentAt: null,
     ));
+    if (point.trigger == LocationTrigger.every5Min) {
+      _keepLatestTracked(staffId);
+    }
+  }
+
+  void _keepLatestTracked(String staffId) {
+    final tracked = [
+      for (final r in rows)
+        if (r.staffId == staffId && r.point.trigger == LocationTrigger.every5Min)
+          r,
+    ]..sort((a, b) => b.point.recordedAt.compareTo(a.point.recordedAt));
+    final dropped =
+        tracked.skip(LocationStore.keptTrackedPoints).map((r) => r.point.id);
+    rows.removeWhere((r) => dropped.contains(r.point.id));
   }
 
   @override
   Future<List<LocationPoint>> unsent(String staffId, {int limit = 500}) async {
     final unsent = [
       for (final r in rows)
-        if (r.staffId == staffId && r.sentAt == null) r.point,
+        if (r.staffId == staffId &&
+            r.sentAt == null &&
+            r.point.trigger == LocationTrigger.payment)
+          r.point,
     ]..sort((a, b) => a.recordedAt.compareTo(b.recordedAt));
     return unsent.take(limit).toList();
   }

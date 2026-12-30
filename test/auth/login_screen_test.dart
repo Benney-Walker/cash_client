@@ -267,13 +267,16 @@ void main() {
     expect(find.byKey(const Key('login.notice')), findsNothing);
   });
 
-  testWidgets('shows the app version and the trust line', (tester) async {
+  testWidgets('nothing under the Sign in button', (tester) async {
     await pumpLogin(tester, fakeAuthApi(200, loginBody()));
 
-    expect(find.text('Version 1.0.0 · Powered by Bynex Labs'),
-        findsOneWidget);
-    expect(find.text('Collectors only'), findsOneWidget);
-    expect(find.text('Protected'), findsOneWidget);
+    // Removed 30 Dec 2026 (Ben): "Collectors only · Protected", since
+    // managers and agents sign in too, and the version line, which
+    // Settings already shows.
+    expect(find.text('Collectors only'), findsNothing);
+    expect(find.text('Protected'), findsNothing);
+    expect(find.byKey(const Key('login.version')), findsNothing);
+    expect(find.textContaining('Powered by Bynex Labs'), findsNothing);
   });
 
   testWidgets('the sign-in button is the primary button',

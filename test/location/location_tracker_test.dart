@@ -99,19 +99,19 @@ void main() {
       expect(copy.recordedAt, tracked.recordedAt);
     });
 
-    test("no reading: the phone's recent last known position is the "
-        "payment's point, at the time it was taken", () async {
+    test('no reading: the most recent point on the phone is preferred to '
+        "the phone's last known position (Ben, 30 Dec 2026)", () async {
       final location = tracker();
       await location.checkAccess();
       await location.paymentPoint('pay-1');
+      final recent = store.points.single;
       platform.fix = null;
       now = now.add(const Duration(minutes: 4));
-      final takenAt = now.subtract(const Duration(minutes: 1));
       platform.lastKnown = LocationFix(
         latitude: 5.31,
         longitude: -1.98,
         accuracyMeters: 30,
-        takenAt: takenAt,
+        takenAt: now.subtract(const Duration(minutes: 1)),
       );
 
       await location.paymentPoint('pay-2');
@@ -119,8 +119,8 @@ void main() {
 
       final point = store.points.last;
       expect(point.paymentKey, 'pay-2');
-      expect(point.latitude, 5.31);
-      expect(point.recordedAt, takenAt);
+      expect(point.latitude, recent.latitude);
+      expect(point.recordedAt, recent.recordedAt);
     });
 
     test('no reading and no recent point, but a recent last known position: '
@@ -210,6 +210,75 @@ void main() {
       expect(store.points.single.trigger, LocationTrigger.every5Min);
       expect(store.points.single.paymentKey, isNull);
       expect(sent, 1);
+    });
+
+    group('accuracy (Ben, 30 Dec 2026)', () {
+      const cellTower =
+          LocationFix(latitude: 5.3, longitude: -1.98, accuracyMeters: 500);
+      const gps =
+          LocationFix(latitude: 5.3001, longitude: -1.9801, accuracyMeters: 8);
+
+      test("a reading within 30 m is kept without asking for another",
+          () async {
+        final location = tracker();
+        await location.checkAccess();
+        location.track(true);
+
+        platform.activeTracking!.add(FakeLocationPlatform.accraFix);
+        await pumpEventQueue();
+
+        expect(platform.currentFixCalls, 0);
+        expect(store.points.single.accuracyMeters, 12);
+      });
+
+      test('a cell-tower reading is replaced by a fresh GPS one', () async {
+        platform.queuedFixes.add(gps);
+        final location = tracker();
+        await location.checkAccess();
+        location.track(true);
+
+        platform.activeTracking!.add(cellTower);
+        await pumpEventQueue();
+
+        expect(platform.currentFixCalls, 1);
+        expect(store.points.single.accuracyMeters, 8);
+        expect(store.points.single.latitude, 5.3001);
+      });
+
+      test('keeps trying, up to 3 fresh readings, and keeps the best',
+          () async {
+        platform.queuedFixes.addAll([
+          const LocationFix(latitude: 5.1, longitude: -1.9, accuracyMeters: 200),
+          const LocationFix(latitude: 5.2, longitude: -1.9, accuracyMeters: 300),
+          const LocationFix(latitude: 5.4, longitude: -1.9, accuracyMeters: 90),
+        ]);
+        final location = tracker();
+        await location.checkAccess();
+        location.track(true);
+
+        platform.activeTracking!.add(cellTower);
+        await pumpEventQueue();
+
+        expect(platform.currentFixCalls, LocationTracker.maxImproveTries);
+        expect(store.points.single.accuracyMeters, 90);
+        expect(store.points.single.latitude, 5.4);
+      });
+
+      test('with no fresh reading (indoors) the poor one is still sent',
+          () async {
+        platform.fix = null;
+        final location = tracker();
+        await location.checkAccess();
+        var sent = 0;
+        location.onPoint = () => sent++;
+        location.track(true);
+
+        platform.activeTracking!.add(cellTower);
+        await pumpEventQueue();
+
+        expect(store.points.single.accuracyMeters, 500);
+        expect(sent, 1);
+      });
     });
 
     test('a reading that comes early is skipped', () async {

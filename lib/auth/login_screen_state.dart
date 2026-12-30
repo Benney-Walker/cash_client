@@ -179,10 +179,6 @@ class _LoginScreenState extends State<LoginScreen> {
       color: scheme.onSurface,
       fontWeight: FontWeight.w600,
     );
-    final secondary = textTheme.bodySmall?.copyWith(
-      color: scheme.onSurfaceVariant,
-      fontWeight: FontWeight.w500,
-    );
 
     return AutofillGroup(
       child: Form(
@@ -271,27 +267,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     )
                   : const Text('Sign in'),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Icon(Icons.lock_outline, size: 14, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 6),
-                Text('Collectors only', style: secondary),
-                Text(' · ', style: secondary),
-                Text('Protected', style: secondary),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Version ${widget.appInfo.versionLabel} · Powered by Bynex Labs',
-              key: const Key('login.version'),
-              textAlign: TextAlign.center,
-              style: textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
             ),
           ],
         ),
